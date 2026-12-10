@@ -1,7 +1,13 @@
 import { expect, test } from '@playwright/test';
 
-const ADMIN = { email: process.env.E2E_ADMIN_EMAIL ?? 'admin@atylab.local', password: process.env.E2E_ADMIN_PASSWORD ?? '' };
-const LAB = { email: 'laboratorista@demo.atylab.local', password: process.env.DEMO_PASSWORD ?? 'Demo#Atylab2026' };
+const ADMIN = {
+  email: process.env.E2E_ADMIN_EMAIL ?? 'admin@atylab.local',
+  password: process.env.E2E_ADMIN_PASSWORD ?? '',
+};
+const LAB = {
+  email: 'laboratorista@demo.atylab.local',
+  password: process.env.DEMO_PASSWORD ?? 'Demo#Atylab2026',
+};
 const shots = process.env.E2E_SCREENSHOTS;
 
 test.describe('Fase 1 — plataforma base', () => {
@@ -10,11 +16,15 @@ test.describe('Fase 1 — plataforma base', () => {
     await page.getByLabel('Correo electrónico').fill('nadie@atylab.local');
     await page.getByLabel('Contraseña').fill('Incorrecta#2026');
     await page.getByRole('button', { name: 'Ingresar' }).click();
-    await expect(page.getByRole('alert').filter({ hasText: 'incorrectos' })).toContainText('Correo o contraseña incorrectos');
+    await expect(page.getByRole('alert').filter({ hasText: 'incorrectos' })).toContainText(
+      'Correo o contraseña incorrectos',
+    );
     if (shots) await page.screenshot({ path: `${shots}/01-login.png`, fullPage: true });
   });
 
-  test('el administrador ingresa, ve el menú completo, usuarios, roles y bitácora', async ({ page }) => {
+  test('el administrador ingresa, ve el menú completo, usuarios, roles y bitácora', async ({
+    page,
+  }) => {
     test.skip(!ADMIN.password, 'Defina E2E_ADMIN_PASSWORD');
     await page.goto('/login');
     await page.getByLabel('Correo electrónico').fill(ADMIN.email);
@@ -24,7 +34,10 @@ test.describe('Fase 1 — plataforma base', () => {
     await expect(page.getByText('Usuarios activos')).toBeVisible();
     if (shots) await page.screenshot({ path: `${shots}/02-inicio.png`, fullPage: true });
 
-    await page.getByRole('navigation', { name: 'Menú principal' }).getByRole('link', { name: 'Usuarios y permisos' }).click();
+    await page
+      .getByRole('navigation', { name: 'Menú principal' })
+      .getByRole('link', { name: 'Usuarios y permisos' })
+      .click();
     await expect(page.getByRole('heading', { name: 'Usuarios y permisos' })).toBeVisible();
     await expect(page.getByText('laboratorista@demo.atylab.local')).toBeVisible();
     if (shots) await page.screenshot({ path: `${shots}/03-usuarios.png`, fullPage: true });

@@ -1,12 +1,35 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { clientIp, type AppRequest } from '../../common/http/request-context';
 import { Req, RequirePermission } from '../auth/decorators';
-import { CreateUserDto, ReasonDto, SetBranchesDto, SetRolesDto, UpdateUserDto, UserQueryDto } from './dto/user.dto';
+import {
+  CreateUserDto,
+  ReasonDto,
+  SetBranchesDto,
+  SetRolesDto,
+  UpdateUserDto,
+  UserQueryDto,
+} from './dto/user.dto';
 import { UsersService, type ActionContext } from './users.service';
 
 function ctx(req: AppRequest): ActionContext {
-  return { actor: req.user!, scope: req.permissionScope ?? 'propio', ip: clientIp(req), correlationId: req.correlationId };
+  return {
+    actor: req.user!,
+    scope: req.permissionScope ?? 'propio',
+    ip: clientIp(req),
+    correlationId: req.correlationId,
+  };
 }
 
 @ApiTags('Usuarios')
@@ -31,7 +54,9 @@ export class UsersController {
 
   @Post()
   @RequirePermission('usuarios:crear', 'global')
-  @ApiOperation({ summary: 'Crear usuario. Devuelve una contraseña temporal que se muestra una sola vez.' })
+  @ApiOperation({
+    summary: 'Crear usuario. Devuelve una contraseña temporal que se muestra una sola vez.',
+  })
   create(@Body() dto: CreateUserDto, @Req() req: AppRequest) {
     return this.users.create(dto, ctx(req));
   }
@@ -39,21 +64,33 @@ export class UsersController {
   @Patch(':id')
   @RequirePermission('usuarios:editar')
   @ApiOperation({ summary: 'Editar datos del usuario (requiere versión vigente)' })
-  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateUserDto, @Req() req: AppRequest) {
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateUserDto,
+    @Req() req: AppRequest,
+  ) {
     return this.users.update(id, dto, ctx(req));
   }
 
   @Put(':id/roles')
   @RequirePermission('usuarios:administrar', 'global')
   @ApiOperation({ summary: 'Asignar roles (reemplaza la asignación actual)' })
-  setRoles(@Param('id', ParseUUIDPipe) id: string, @Body() dto: SetRolesDto, @Req() req: AppRequest) {
+  setRoles(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetRolesDto,
+    @Req() req: AppRequest,
+  ) {
     return this.users.setRoles(id, dto.roleIds, ctx(req));
   }
 
   @Put(':id/branches')
   @RequirePermission('usuarios:administrar', 'global')
   @ApiOperation({ summary: 'Asignar sucursales' })
-  setBranches(@Param('id', ParseUUIDPipe) id: string, @Body() dto: SetBranchesDto, @Req() req: AppRequest) {
+  setBranches(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetBranchesDto,
+    @Req() req: AppRequest,
+  ) {
     return this.users.setBranches(id, dto.branchIds, ctx(req));
   }
 
@@ -69,7 +106,11 @@ export class UsersController {
   @HttpCode(200)
   @RequirePermission('usuarios:anular', 'global')
   @ApiOperation({ summary: 'Desactivar usuario (cierra sus sesiones; se conserva el historial)' })
-  deactivate(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ReasonDto, @Req() req: AppRequest) {
+  deactivate(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ReasonDto,
+    @Req() req: AppRequest,
+  ) {
     return this.users.changeStatus(id, 'desactivar', dto.reason, ctx(req));
   }
 
@@ -93,7 +134,11 @@ export class UsersController {
   @HttpCode(200)
   @RequirePermission('usuarios:administrar', 'global')
   @ApiOperation({ summary: 'Restablecer contraseña: genera una temporal y obliga a cambiarla' })
-  resetPassword(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ReasonDto, @Req() req: AppRequest) {
+  resetPassword(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ReasonDto,
+    @Req() req: AppRequest,
+  ) {
     return this.users.resetPassword(id, dto.reason, ctx(req));
   }
 
@@ -116,7 +161,11 @@ export class UsersController {
   @HttpCode(200)
   @RequirePermission('usuarios:administrar', 'global')
   @ApiOperation({ summary: 'Cerrar todas las sesiones del usuario' })
-  revokeSessions(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ReasonDto, @Req() req: AppRequest) {
+  revokeSessions(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ReasonDto,
+    @Req() req: AppRequest,
+  ) {
     return this.users.revokeSessions(id, dto.reason, ctx(req));
   }
 }

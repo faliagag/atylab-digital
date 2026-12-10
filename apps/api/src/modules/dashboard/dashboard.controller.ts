@@ -24,7 +24,9 @@ export class DashboardController {
     const canSeeSecurity = hasPermission(user.grants, 'usuarios:ver', 'global');
     const canSeeAudit = hasPermission(user.grants, 'bitacora:ver', 'global');
 
-    const mySessions = await this.prisma.session.count({ where: { userId: user.id, revokedAt: null, expiresAt: { gt: new Date() } } });
+    const mySessions = await this.prisma.session.count({
+      where: { userId: user.id, revokedAt: null, expiresAt: { gt: new Date() } },
+    });
     const result: Record<string, unknown> = { mySessions, generatedAt: new Date().toISOString() };
 
     if (canSeeSecurity) {
@@ -32,14 +34,38 @@ export class DashboardController {
         this.prisma.user.groupBy({ by: ['status'], _count: { _all: true } }),
         this.prisma.session.count({ where: { revokedAt: null, expiresAt: { gt: new Date() } } }),
         this.prisma.user.count({ where: { mfaEnabled: true, status: 'ACTIVO' } }),
-        this.prisma.loginEvent.count({ where: { createdAt: { gte: since24h }, result: { in: ['CREDENCIALES_INVALIDAS', 'MFA_FALLIDO', 'BLOQUEO_TEMPORAL', 'USUARIO_BLOQUEADO', 'USUARIO_INACTIVO'] } } }),
+        this.prisma.loginEvent.count({
+          where: {
+            createdAt: { gte: since24h },
+            result: {
+              in: [
+                'CREDENCIALES_INVALIDAS',
+                'MFA_FALLIDO',
+                'BLOQUEO_TEMPORAL',
+                'USUARIO_BLOQUEADO',
+                'USUARIO_INACTIVO',
+              ],
+            },
+          },
+        }),
         this.prisma.loginEvent.count({ where: { createdAt: { gte: since24h }, result: 'EXITO' } }),
       ]);
       const counts = Object.fromEntries(byStatus.map((s) => [s.status, s._count._all]));
-      result.users = { active: counts.ACTIVO ?? 0, inactive: counts.INACTIVO ?? 0, blocked: counts.BLOQUEADO ?? 0, withMfa: mfaUsers };
-      result.security = { activeSessions, failedLogins24h: failed24h, successfulLogins24h: success24h };
+      result.users = {
+        active: counts.ACTIVO ?? 0,
+        inactive: counts.INACTIVO ?? 0,
+        blocked: counts.BLOQUEADO ?? 0,
+        withMfa: mfaUsers,
+      };
+      result.security = {
+        activeSessions,
+        failedLogins24h: failed24h,
+        successfulLogins24h: success24h,
+      };
       // Serie diaria de accesos (14 días) en hora de Chile.
-      result.loginSeries = await this.prisma.$queryRaw<{ day: string; exitosos: number; fallidos: number }[]>`
+      result.loginSeries = await this.prisma.$queryRaw<
+        { day: string; exitosos: number; fallidos: number }[]
+      >`
         SELECT to_char(date_trunc('day', created_at AT TIME ZONE 'America/Santiago'), 'YYYY-MM-DD') AS day,
                COUNT(*) FILTER (WHERE result = 'EXITO')::int AS exitosos,
                COUNT(*) FILTER (WHERE result IN ('CREDENCIALES_INVALIDAS','MFA_FALLIDO','BLOQUEO_TEMPORAL','USUARIO_BLOQUEADO','USUARIO_INACTIVO'))::int AS fallidos
@@ -49,7 +75,9 @@ export class DashboardController {
     if (canSeeAudit) {
       result.audit = {
         events24h: await this.prisma.auditLog.count({ where: { occurredAt: { gte: since24h } } }),
-        denied24h: await this.prisma.auditLog.count({ where: { occurredAt: { gte: since24h }, result: 'DENEGADO' } }),
+        denied24h: await this.prisma.auditLog.count({
+          where: { occurredAt: { gte: since24h }, result: 'DENEGADO' },
+        }),
       };
     }
     return result;

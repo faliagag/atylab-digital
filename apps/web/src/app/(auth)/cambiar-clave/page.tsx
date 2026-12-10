@@ -11,7 +11,9 @@ export default function ForcedChangePasswordPage() {
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-semibold text-primary">Cambie su contraseña</h2>
-        <p className="mt-1 text-sm text-muted">Por seguridad, debe reemplazar la contraseña temporal antes de continuar.</p>
+        <p className="mt-1 text-sm text-muted">
+          Por seguridad, debe reemplazar la contraseña temporal antes de continuar.
+        </p>
       </div>
       <ChangePasswordForm
         onDone={async () => {

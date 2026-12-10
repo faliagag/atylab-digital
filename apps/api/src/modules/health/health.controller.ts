@@ -19,7 +19,10 @@ export class HealthController {
   @Get()
   @ApiOperation({ summary: 'Estado de la API y sus dependencias (para healthchecks)' })
   async check() {
-    const checks: Record<string, 'ok' | 'error' | 'no_configurado'> = { database: 'error', redis: 'no_configurado' };
+    const checks: Record<string, 'ok' | 'error' | 'no_configurado'> = {
+      database: 'error',
+      redis: 'no_configurado',
+    };
     try {
       await this.prisma.$queryRaw`SELECT 1`;
       checks.database = 'ok';
@@ -27,7 +30,11 @@ export class HealthController {
       /* se informa como error */
     }
     if (this.env.redisUrl) {
-      const redis = new Redis(this.env.redisUrl, { lazyConnect: true, connectTimeout: 2000, maxRetriesPerRequest: 0 });
+      const redis = new Redis(this.env.redisUrl, {
+        lazyConnect: true,
+        connectTimeout: 2000,
+        maxRetriesPerRequest: 0,
+      });
       try {
         await redis.connect();
         checks.redis = (await redis.ping()) === 'PONG' ? 'ok' : 'error';

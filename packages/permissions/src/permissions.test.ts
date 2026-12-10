@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { allPermissions, BASE_ROLES, effectiveScope, hasPermission, isValidPermission, mergeGrants, MODULES, NAVIGATION } from './index';
+import {
+  allPermissions,
+  BASE_ROLES,
+  effectiveScope,
+  hasPermission,
+  isValidPermission,
+  mergeGrants,
+  MODULES,
+  NAVIGATION,
+} from './index';
 
 describe('Catálogo de permisos', () => {
   it('no tiene códigos duplicados', () => {
@@ -9,13 +18,26 @@ describe('Catálogo de permisos', () => {
   it('incluye los 14 roles base exigidos', () => {
     expect(BASE_ROLES).toHaveLength(14);
     expect(BASE_ROLES.map((r) => r.name)).toEqual([
-      'Superadministrador', 'Gerencia', 'Administrador general', 'Jefe de laboratorio', 'Laboratorista',
-      'Revisor técnico', 'Aprobador de informes', 'Firmante', 'Encargado de calidad', 'Encargado de equipos',
-      'Administración y finanzas', 'Comercial', 'Cliente', 'Auditor',
+      'Superadministrador',
+      'Gerencia',
+      'Administrador general',
+      'Jefe de laboratorio',
+      'Laboratorista',
+      'Revisor técnico',
+      'Aprobador de informes',
+      'Firmante',
+      'Encargado de calidad',
+      'Encargado de equipos',
+      'Administración y finanzas',
+      'Comercial',
+      'Cliente',
+      'Auditor',
     ]);
   });
   it('todos los permisos de los roles base existen en el catálogo', () => {
-    for (const role of BASE_ROLES) for (const g of role.grants) expect(isValidPermission(g.code), `${role.key} ${g.code}`).toBe(true);
+    for (const role of BASE_ROLES)
+      for (const g of role.grants)
+        expect(isValidPermission(g.code), `${role.key} ${g.code}`).toBe(true);
   });
   it('cada ítem del menú corresponde a un módulo del catálogo', () => {
     const keys = new Set(MODULES.map((m) => m.key));
@@ -31,7 +53,9 @@ describe('Catálogo de permisos', () => {
     expect(auditor.grants.every((g) => g.code.endsWith(':ver'))).toBe(true);
   });
   it('sólo el rol Firmante puede firmar (ni siquiera el Superadministrador)', () => {
-    const signers = BASE_ROLES.filter((r) => r.grants.some((g) => g.code === 'firma:firmar')).map((r) => r.key);
+    const signers = BASE_ROLES.filter((r) => r.grants.some((g) => g.code === 'firma:firmar')).map(
+      (r) => r.key,
+    );
     expect(signers.sort()).toEqual(['firmante']);
   });
 });

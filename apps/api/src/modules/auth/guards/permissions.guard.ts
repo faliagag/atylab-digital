@@ -15,7 +15,10 @@ export class PermissionsGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const targets = [context.getHandler(), context.getClass()];
     if (this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, targets)) return true;
-    const required = this.reflector.getAllAndOverride<{ code: PermissionCode; minimumScope: Scope }>(REQUIRED_PERMISSION, targets);
+    const required = this.reflector.getAllAndOverride<{
+      code: PermissionCode;
+      minimumScope: Scope;
+    }>(REQUIRED_PERMISSION, targets);
     if (!required) return true; // endpoint para cualquier usuario autenticado (perfil propio, logout, etc.)
     const req = context.switchToHttp().getRequest<AppRequest>();
     const scope = req.user ? effectiveScope(req.user.grants, required.code) : null;

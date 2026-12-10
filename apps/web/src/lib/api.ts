@@ -11,7 +11,10 @@ export interface ApiErrorBody {
 }
 
 export class ApiError extends Error {
-  constructor(public readonly status: number, public readonly body: ApiErrorBody) {
+  constructor(
+    public readonly status: number,
+    public readonly body: ApiErrorBody,
+  ) {
     super(body.message);
   }
   get code() {
@@ -49,7 +52,11 @@ async function refreshSession(): Promise<boolean> {
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
-export async function api<T>(path: string, options: { method?: Method; body?: unknown; query?: Record<string, unknown> } = {}, retry = true): Promise<T> {
+export async function api<T>(
+  path: string,
+  options: { method?: Method; body?: unknown; query?: Record<string, unknown> } = {},
+  retry = true,
+): Promise<T> {
   const method = options.method ?? 'GET';
   const qs = options.query
     ? '?' +
@@ -70,7 +77,13 @@ export async function api<T>(path: string, options: { method?: Method; body?: un
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
   });
 
-  if (res.status === 401 && retry && !path.startsWith('/auth/login') && !path.startsWith('/auth/mfa/verify') && !path.startsWith('/auth/refresh')) {
+  if (
+    res.status === 401 &&
+    retry &&
+    !path.startsWith('/auth/login') &&
+    !path.startsWith('/auth/mfa/verify') &&
+    !path.startsWith('/auth/refresh')
+  ) {
     if (await refreshSession()) return api<T>(path, options, false);
   }
   if (!res.ok) {
@@ -78,7 +91,11 @@ export async function api<T>(path: string, options: { method?: Method; body?: un
     try {
       body = await res.json();
     } catch {
-      body = { statusCode: res.status, code: 'ERROR', message: 'Error de comunicación con el servidor' };
+      body = {
+        statusCode: res.status,
+        code: 'ERROR',
+        message: 'Error de comunicación con el servidor',
+      };
     }
     throw new ApiError(res.status, body);
   }

@@ -1,4 +1,17 @@
-import { Body, Controller, Delete, Get, HttpCode, Inject, NotFoundException, Param, ParseUUIDPipe, Post, Res, UnauthorizedException } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  NotFoundException,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Res,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
@@ -6,12 +19,28 @@ import { APP_ENV, type AppEnv } from '../../config/env';
 import { clientIp, type AppRequest, type AuthUser } from '../../common/http/request-context';
 import { AuthService, type ClientMeta, type LoginOutcome } from './auth.service';
 import { clearAuthCookies, REFRESH_COOKIE, setAuthCookies } from './cookies';
-import { AllowClientUsers, AllowPasswordChangePending, CurrentUser, Public, Req } from './decorators';
-import { ChangePasswordDto, DisableMfaDto, LoginDto, MfaCodeDto, MfaLoginDto } from './dto/auth.dto';
+import {
+  AllowClientUsers,
+  AllowPasswordChangePending,
+  CurrentUser,
+  Public,
+  Req,
+} from './decorators';
+import {
+  ChangePasswordDto,
+  DisableMfaDto,
+  LoginDto,
+  MfaCodeDto,
+  MfaLoginDto,
+} from './dto/auth.dto';
 import { SessionService } from './session.service';
 
 function meta(req: AppRequest): ClientMeta {
-  return { ip: clientIp(req), userAgent: req.header('user-agent'), correlationId: req.correlationId };
+  return {
+    ip: clientIp(req),
+    userAgent: req.header('user-agent'),
+    correlationId: req.correlationId,
+  };
 }
 
 @ApiTags('Autenticación')
@@ -37,7 +66,11 @@ export class AuthController {
   @HttpCode(200)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @ApiOperation({ summary: 'Iniciar sesión con correo y contraseña' })
-  async login(@Body() dto: LoginDto, @Req() req: AppRequest, @Res({ passthrough: true }) res: Response) {
+  async login(
+    @Body() dto: LoginDto,
+    @Req() req: AppRequest,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     return this.respond(await this.auth.login(dto.email, dto.password, meta(req)), res);
   }
 
@@ -45,8 +78,14 @@ export class AuthController {
   @Post('mfa/verify')
   @HttpCode(200)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
-  @ApiOperation({ summary: 'Completar el inicio de sesión con el segundo factor (TOTP o código de recuperación)' })
-  async verifyMfa(@Body() dto: MfaLoginDto, @Req() req: AppRequest, @Res({ passthrough: true }) res: Response) {
+  @ApiOperation({
+    summary: 'Completar el inicio de sesión con el segundo factor (TOTP o código de recuperación)',
+  })
+  async verifyMfa(
+    @Body() dto: MfaLoginDto,
+    @Req() req: AppRequest,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     return this.respond(await this.auth.completeMfa(dto.mfaToken, dto.code, meta(req)), res);
   }
 
@@ -71,7 +110,11 @@ export class AuthController {
   @Post('logout')
   @HttpCode(200)
   @ApiOperation({ summary: 'Cerrar la sesión actual' })
-  async logout(@CurrentUser() user: AuthUser, @Req() req: AppRequest, @Res({ passthrough: true }) res: Response) {
+  async logout(
+    @CurrentUser() user: AuthUser,
+    @Req() req: AppRequest,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     await this.auth.logout(user.id, user.sessionId, user.email, meta(req));
     clearAuthCookies(res, this.env);
     return { ok: true };
@@ -87,8 +130,18 @@ export class AuthController {
   @HttpCode(200)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @ApiOperation({ summary: 'Cambiar la contraseña propia (cierra las demás sesiones)' })
-  async changePassword(@CurrentUser() user: AuthUser, @Body() dto: ChangePasswordDto, @Req() req: AppRequest) {
-    await this.auth.changePassword(user.id, dto.currentPassword, dto.newPassword, user.sessionId, meta(req));
+  async changePassword(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: ChangePasswordDto,
+    @Req() req: AppRequest,
+  ) {
+    await this.auth.changePassword(
+      user.id,
+      dto.currentPassword,
+      dto.newPassword,
+      user.sessionId,
+      meta(req),
+    );
     return { ok: true };
   }
 
@@ -101,7 +154,10 @@ export class AuthController {
 
   @Post('mfa/enable')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Confirmar MFA con un código válido; entrega códigos de recuperación (se muestran una sola vez)' })
+  @ApiOperation({
+    summary:
+      'Confirmar MFA con un código válido; entrega códigos de recuperación (se muestran una sola vez)',
+  })
   enableMfa(@CurrentUser() user: AuthUser, @Body() dto: MfaCodeDto, @Req() req: AppRequest) {
     return this.auth.enableMfa(user.id, dto.code, meta(req));
   }
@@ -109,7 +165,11 @@ export class AuthController {
   @Post('mfa/disable')
   @HttpCode(200)
   @ApiOperation({ summary: 'Desactivar MFA (requiere contraseña y código vigente)' })
-  async disableMfa(@CurrentUser() user: AuthUser, @Body() dto: DisableMfaDto, @Req() req: AppRequest) {
+  async disableMfa(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: DisableMfaDto,
+    @Req() req: AppRequest,
+  ) {
     await this.auth.disableMfa(user.id, dto.password, dto.code, meta(req));
     return { ok: true };
   }
@@ -124,7 +184,8 @@ export class AuthController {
   @Delete('sessions/:id')
   @ApiOperation({ summary: 'Cerrar una de mis sesiones' })
   async closeSession(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
-    if (!(await this.sessions.isActive(id, user.id))) throw new NotFoundException('Sesión no encontrada');
+    if (!(await this.sessions.isActive(id, user.id)))
+      throw new NotFoundException('Sesión no encontrada');
     await this.sessions.revoke(id, 'Cerrada por el usuario');
     return { ok: true };
   }

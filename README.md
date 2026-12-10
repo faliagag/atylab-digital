@@ -6,14 +6,14 @@ Plataforma empresarial de ATYLAB: LIMS, gestión administrativa y comercial, met
 
 ## Stack
 
-| Capa | Tecnología |
-| --- | --- |
-| Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS 4, componentes estilo shadcn/ui (Radix), Lucide, React Hook Form + Zod, TanStack Query/Table, Recharts |
-| Backend | NestJS 12, REST `/api/v1`, Swagger/OpenAPI, DTO con class-validator, Prisma 7 |
-| Base de datos | PostgreSQL 16 (UUID, FK, índices, triggers de inmutabilidad) |
-| Infraestructura | Docker Compose, Nginx, Redis, MinIO, respaldos cifrados |
-| Monorepo | pnpm workspaces + Turborepo |
-| Pruebas | Vitest (unitarias e integración con PostgreSQL real), Playwright (E2E) |
+| Capa            | Tecnología                                                                                                                                            |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend        | Next.js 16, React 19, TypeScript, Tailwind CSS 4, componentes estilo shadcn/ui (Radix), Lucide, React Hook Form + Zod, TanStack Query/Table, Recharts |
+| Backend         | NestJS 12, REST `/api/v1`, Swagger/OpenAPI, DTO con class-validator, Prisma 7                                                                         |
+| Base de datos   | PostgreSQL 16 (UUID, FK, índices, triggers de inmutabilidad)                                                                                          |
+| Infraestructura | Docker Compose, Nginx, Redis, MinIO, respaldos cifrados                                                                                               |
+| Monorepo        | pnpm workspaces + Turborepo                                                                                                                           |
+| Pruebas         | Vitest (unitarias e integración con PostgreSQL real), Playwright (E2E)                                                                                |
 
 ## Estructura
 

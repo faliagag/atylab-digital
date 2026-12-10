@@ -1,4 +1,14 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+} from '@nestjs/common';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ACTIONS, MODULES, SCOPES } from '@atylab/permissions';
 import { clientIp, type AppRequest } from '../../common/http/request-context';
@@ -7,7 +17,12 @@ import { CreateRoleDto, SetPermissionsDto, UpdateRoleDto } from './dto/role.dto'
 import { RolesService } from './roles.service';
 
 function ctx(req: AppRequest) {
-  return { actor: req.user!, scope: req.permissionScope ?? ('propio' as const), ip: clientIp(req), correlationId: req.correlationId };
+  return {
+    actor: req.user!,
+    scope: req.permissionScope ?? ('propio' as const),
+    ip: clientIp(req),
+    correlationId: req.correlationId,
+  };
 }
 
 @ApiTags('Roles y permisos')
@@ -20,7 +35,12 @@ export class RolesController {
   @RequirePermission('usuarios:ver')
   @ApiOperation({ summary: 'Catálogo de módulos, acciones, alcances y permisos del sistema' })
   permissions() {
-    return { modules: MODULES, actions: ACTIONS, scopes: SCOPES, permissions: this.roles.catalog() };
+    return {
+      modules: MODULES,
+      actions: ACTIONS,
+      scopes: SCOPES,
+      permissions: this.roles.catalog(),
+    };
   }
 
   @Get('roles')
@@ -47,14 +67,22 @@ export class RolesController {
   @Patch('roles/:id')
   @RequirePermission('usuarios:administrar', 'global')
   @ApiOperation({ summary: 'Editar rol' })
-  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateRoleDto, @Req() req: AppRequest) {
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateRoleDto,
+    @Req() req: AppRequest,
+  ) {
     return this.roles.update(id, dto, ctx(req));
   }
 
   @Put('roles/:id/permissions')
   @RequirePermission('usuarios:administrar', 'global')
   @ApiOperation({ summary: 'Reemplazar permisos del rol (módulo, acción y alcance)' })
-  setPermissions(@Param('id', ParseUUIDPipe) id: string, @Body() dto: SetPermissionsDto, @Req() req: AppRequest) {
+  setPermissions(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetPermissionsDto,
+    @Req() req: AppRequest,
+  ) {
     return this.roles.setPermissions(id, dto.grants, dto.version, ctx(req));
   }
 

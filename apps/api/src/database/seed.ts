@@ -50,12 +50,27 @@ export async function runSeed(prisma: PrismaClient, log: (m: string) => void = c
     await prisma.$transaction(async (tx) => {
       const role = await tx.role.upsert({
         where: { key: base.key },
-        update: { name: base.name, description: base.description, isSystem: true, isExternal: !!base.external },
-        create: { key: base.key, name: base.name, description: base.description, isSystem: true, isExternal: !!base.external },
+        update: {
+          name: base.name,
+          description: base.description,
+          isSystem: true,
+          isExternal: !!base.external,
+        },
+        create: {
+          key: base.key,
+          name: base.name,
+          description: base.description,
+          isSystem: true,
+          isExternal: !!base.external,
+        },
       });
       await tx.rolePermission.deleteMany({ where: { roleId: role.id } });
       await tx.rolePermission.createMany({
-        data: base.grants.map((g) => ({ roleId: role.id, permissionId: permIds.get(g.code)!, scope: g.scope })),
+        data: base.grants.map((g) => ({
+          roleId: role.id,
+          permissionId: permIds.get(g.code)!,
+          scope: g.scope,
+        })),
         skipDuplicates: true,
       });
     });
@@ -65,12 +80,20 @@ export async function runSeed(prisma: PrismaClient, log: (m: string) => void = c
   // 3. Organización y sucursal
   let org = await prisma.organization.findFirst({ where: { kind: 'LABORATORIO' } });
   if (!org) {
-    org = await prisma.organization.create({ data: { kind: 'LABORATORIO', legalName: process.env.SEED_ORG_LEGAL_NAME ?? 'ATYLAB', tradeName: 'ATYLAB' } });
+    org = await prisma.organization.create({
+      data: {
+        kind: 'LABORATORIO',
+        legalName: process.env.SEED_ORG_LEGAL_NAME ?? 'ATYLAB',
+        tradeName: 'ATYLAB',
+      },
+    });
     log('Organización ATYLAB creada');
   }
   let branch = await prisma.branch.findFirst({ where: { organizationId: org.id } });
   if (!branch) {
-    branch = await prisma.branch.create({ data: { organizationId: org.id, code: 'MATRIZ', name: 'Casa matriz' } });
+    branch = await prisma.branch.create({
+      data: { organizationId: org.id, code: 'MATRIZ', name: 'Casa matriz' },
+    });
     log('Sucursal casa matriz creada');
   }
 
@@ -80,21 +103,37 @@ export async function runSeed(prisma: PrismaClient, log: (m: string) => void = c
   if (!hasSuper) {
     const email = process.env.SEED_SUPERADMIN_EMAIL?.trim().toLowerCase();
     const password = process.env.SEED_SUPERADMIN_PASSWORD;
-    if (!email || !password) throw new Error('Defina SEED_SUPERADMIN_EMAIL y SEED_SUPERADMIN_PASSWORD para crear el primer Superadministrador');
+    if (!email || !password)
+      throw new Error(
+        'Defina SEED_SUPERADMIN_EMAIL y SEED_SUPERADMIN_PASSWORD para crear el primer Superadministrador',
+      );
     const check = checkPassword(password, { email });
-    if (!check.valid) throw new Error(`SEED_SUPERADMIN_PASSWORD no cumple la política: ${check.errors.join('; ')}`);
+    if (!check.valid)
+      throw new Error(`SEED_SUPERADMIN_PASSWORD no cumple la política: ${check.errors.join('; ')}`);
     const user = await prisma.user.create({
       data: {
         email,
         fullName: process.env.SEED_SUPERADMIN_NAME ?? 'Superadministrador ATYLAB',
         organizationId: org.id,
-        passwordHash: await argon2.hash(password, { type: argon2.argon2id, memoryCost: 65536, timeCost: 3, parallelism: 1 }),
+        passwordHash: await argon2.hash(password, {
+          type: argon2.argon2id,
+          memoryCost: 65536,
+          timeCost: 3,
+          parallelism: 1,
+        }),
         mustChangePassword: true,
         roles: { create: { roleId: superRole.id } },
         branches: { create: { branchId: branch.id } },
       },
     });
-    await audit.record({ module: 'usuarios', action: 'crear_superadmin_inicial', entity: 'User', entityId: user.id, after: { email }, reason: 'Semilla inicial del sistema' });
+    await audit.record({
+      module: 'usuarios',
+      action: 'crear_superadmin_inicial',
+      entity: 'User',
+      entityId: user.id,
+      after: { email },
+      reason: 'Semilla inicial del sistema',
+    });
     log(`Superadministrador inicial creado: ${email} (deberá cambiar la contraseña al ingresar)`);
   }
 
@@ -102,12 +141,18 @@ export async function runSeed(prisma: PrismaClient, log: (m: string) => void = c
   await prisma.systemSetting.upsert({
     where: { key: 'identidad_visual' },
     update: {},
-    create: { key: 'identidad_visual', value: DEFAULT_VISUAL_IDENTITY, description: 'Paleta institucional (ajustable a la identidad oficial de ATYLAB)' },
+    create: {
+      key: 'identidad_visual',
+      value: DEFAULT_VISUAL_IDENTITY,
+      description: 'Paleta institucional (ajustable a la identidad oficial de ATYLAB)',
+    },
   });
 }
 
 if (require.main === module) {
-  const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
+  const prisma = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }),
+  });
   runSeed(prisma)
     .then(() => console.log('Semilla completada'))
     .catch((e) => {

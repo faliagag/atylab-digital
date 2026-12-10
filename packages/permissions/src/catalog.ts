@@ -58,16 +58,36 @@ export const MODULES = [
   { key: 'calibraciones', label: 'Calibraciones', actions: [...CRUD, 'aprobar'], phase: 4 },
   { key: 'personal', label: 'Personal y competencias', actions: [...CRUD, 'aprobar'], phase: 4 },
   { key: 'calidad', label: 'Calidad ISO 17025', actions: [...CRUD, 'aprobar'], phase: 7 },
-  { key: 'documentos', label: 'Gestión documental', actions: [...CRUD, 'aprobar', 'descargar'], phase: 5 },
+  {
+    key: 'documentos',
+    label: 'Gestión documental',
+    actions: [...CRUD, 'aprobar', 'descargar'],
+    phase: 5,
+  },
   { key: 'auditorias', label: 'Auditorías', actions: [...CRUD, 'aprobar'], phase: 7 },
   { key: 'no_conformidades', label: 'No conformidades', actions: [...CRUD, 'aprobar'], phase: 7 },
-  { key: 'acciones_correctivas', label: 'Acciones correctivas', actions: [...CRUD, 'aprobar'], phase: 7 },
+  {
+    key: 'acciones_correctivas',
+    label: 'Acciones correctivas',
+    actions: [...CRUD, 'aprobar'],
+    phase: 7,
+  },
   { key: 'riesgos', label: 'Riesgos', actions: [...CRUD, 'aprobar'], phase: 7 },
   { key: 'finanzas', label: 'Finanzas', actions: [...CRUD, 'aprobar', 'descargar'], phase: 2 },
   { key: 'reportes', label: 'Reportes', actions: ['ver', 'exportar'], phase: 9 },
-  { key: 'usuarios', label: 'Usuarios y permisos', actions: ['ver', 'crear', 'editar', 'anular', 'administrar'], phase: 1 },
+  {
+    key: 'usuarios',
+    label: 'Usuarios y permisos',
+    actions: ['ver', 'crear', 'editar', 'anular', 'administrar'],
+    phase: 1,
+  },
   { key: 'bitacora', label: 'Bitácora de auditoría', actions: ['ver', 'exportar'], phase: 1 },
-  { key: 'configuracion', label: 'Configuración', actions: ['ver', 'editar', 'administrar'], phase: 1 },
+  {
+    key: 'configuracion',
+    label: 'Configuración',
+    actions: ['ver', 'editar', 'administrar'],
+    phase: 1,
+  },
 ] as const satisfies readonly ModuleDefinition[];
 
 export type ModuleKey = (typeof MODULES)[number]['key'];
@@ -79,7 +99,12 @@ export function permissionCode(module: ModuleKey, action: Action): PermissionCod
 }
 
 /** Lista plana de todos los permisos válidos del sistema. */
-export function allPermissions(): { code: PermissionCode; module: ModuleKey; action: Action; description: string }[] {
+export function allPermissions(): {
+  code: PermissionCode;
+  module: ModuleKey;
+  action: Action;
+  description: string;
+}[] {
   return MODULES.flatMap((m) =>
     m.actions.map((a) => ({
       code: permissionCode(m.key, a),

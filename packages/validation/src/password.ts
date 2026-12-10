@@ -34,8 +34,10 @@ export function checkPassword(
   const p = PASSWORD_POLICY;
   if (password.length < p.minLength) errors.push(`Debe tener al menos ${p.minLength} caracteres`);
   if (password.length > p.maxLength) errors.push(`No puede superar ${p.maxLength} caracteres`);
-  if (p.requireUppercase && !/[A-ZÁÉÍÓÚÑ]/.test(password)) errors.push('Debe incluir una mayúscula');
-  if (p.requireLowercase && !/[a-záéíóúñ]/.test(password)) errors.push('Debe incluir una minúscula');
+  if (p.requireUppercase && !/[A-ZÁÉÍÓÚÑ]/.test(password))
+    errors.push('Debe incluir una mayúscula');
+  if (p.requireLowercase && !/[a-záéíóúñ]/.test(password))
+    errors.push('Debe incluir una minúscula');
   if (p.requireDigit && !/\d/.test(password)) errors.push('Debe incluir un número');
   if (p.requireSymbol && !/[^A-Za-z0-9ÁÉÍÓÚÑáéíóúñ]/.test(password))
     errors.push('Debe incluir un símbolo');

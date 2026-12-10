@@ -130,7 +130,7 @@ services:
   # Respaldo diario cifrado (ver docs/BACKUP.md). Se ejecuta con cron del host:
   #   docker compose run --rm backup
   backup:
-    image: postgres:16-bookworm   # incluye openssl para el cifrado
+    image: postgres:16-bookworm # incluye openssl para el cifrado
     profiles: [tools]
     env_file: .env
     entrypoint: ['/bin/sh', '/scripts/backup.sh']

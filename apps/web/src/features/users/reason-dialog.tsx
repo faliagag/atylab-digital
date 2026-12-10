@@ -5,7 +5,15 @@ import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog';
 import { Field, Textarea } from '@/components/ui/input';
 
 /** Diálogo de confirmación que exige un motivo (queda registrado en la bitácora). */
-export function ReasonDialog({ open, onOpenChange, title, description, confirmLabel, danger, onConfirm }: {
+export function ReasonDialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  confirmLabel,
+  danger,
+  onConfirm,
+}: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   title: string;
@@ -23,11 +31,23 @@ export function ReasonDialog({ open, onOpenChange, title, description, confirmLa
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent title={title} description={description}>
-        <Field label="Motivo" htmlFor="reason" hint="Mínimo 5 caracteres. Queda registrado en la bitácora de auditoría.">
-          <Textarea id="reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} autoFocus />
+        <Field
+          label="Motivo"
+          htmlFor="reason"
+          hint="Mínimo 5 caracteres. Queda registrado en la bitácora de auditoría."
+        >
+          <Textarea
+            id="reason"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            maxLength={500}
+            autoFocus
+          />
         </Field>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Cancelar
+          </Button>
           <Button
             variant={danger ? 'danger' : 'default'}
             disabled={!valid}

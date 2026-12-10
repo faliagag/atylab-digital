@@ -92,7 +92,16 @@ export const BASE_ROLES: BaseRole[] = [
       ...moduleAll('calibraciones', 'global'),
       ...moduleAll('personal', 'global'),
       ...moduleAll('informes', 'global', ['anular']),
-      ...viewOf('global', 'inicio', 'clientes', 'obras', 'solicitudes', 'ordenes_trabajo', 'documentos', 'reportes'),
+      ...viewOf(
+        'global',
+        'inicio',
+        'clientes',
+        'obras',
+        'solicitudes',
+        'ordenes_trabajo',
+        'documentos',
+        'reportes',
+      ),
       ...g('global', 'ordenes_trabajo:editar'),
     ],
   },
@@ -113,7 +122,17 @@ export const BASE_ROLES: BaseRole[] = [
     description: 'Revisión independiente de datos, cálculos y evidencias de ensayos.',
     system: true,
     grants: [
-      ...viewOf('global', 'inicio', 'laboratorio', 'muestras', 'ensayos', 'equipos', 'calibraciones', 'personal', 'documentos'),
+      ...viewOf(
+        'global',
+        'inicio',
+        'laboratorio',
+        'muestras',
+        'ensayos',
+        'equipos',
+        'calibraciones',
+        'personal',
+        'documentos',
+      ),
       ...g('global', 'resultados:ver', 'resultados:aprobar', 'informes:ver'),
     ],
   },
@@ -146,7 +165,16 @@ export const BASE_ROLES: BaseRole[] = [
     grants: [
       ...QUALITY_MODULES.flatMap((m) => moduleAll(m, 'global')),
       ...moduleAll('documentos', 'global'),
-      ...viewOf('global', 'inicio', 'equipos', 'calibraciones', 'personal', 'informes', 'reportes', 'bitacora'),
+      ...viewOf(
+        'global',
+        'inicio',
+        'equipos',
+        'calibraciones',
+        'personal',
+        'informes',
+        'reportes',
+        'bitacora',
+      ),
     ],
   },
   {
@@ -187,7 +215,8 @@ export const BASE_ROLES: BaseRole[] = [
   {
     key: 'cliente',
     name: 'Cliente',
-    description: 'Usuario externo del portal de clientes. Acceso limitado a su propia organización.',
+    description:
+      'Usuario externo del portal de clientes. Acceso limitado a su propia organización.',
     system: true,
     external: true,
     grants: [

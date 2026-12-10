@@ -34,5 +34,7 @@ export function mergeGrants(grants: GrantedPermission[]): GrantedPermission[] {
     const current = map.get(g.code);
     if (!current || SCOPE_RANK[g.scope] > SCOPE_RANK[current]) map.set(g.code, g.scope);
   }
-  return [...map.entries()].map(([code, scope]) => ({ code, scope })).sort((a, b) => a.code.localeCompare(b.code));
+  return [...map.entries()]
+    .map(([code, scope]) => ({ code, scope }))
+    .sort((a, b) => a.code.localeCompare(b.code));
 }

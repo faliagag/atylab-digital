@@ -11,7 +11,14 @@ export async function createTestApp() {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     // El límite de tasa de login no debe interferir con estas pruebas funcionales.
     .overrideProvider(ThrottlerStorage)
-    .useValue({ increment: async () => ({ totalHits: 1, timeToExpire: 60, isBlocked: false, timeToBlockExpire: 0 }) })
+    .useValue({
+      increment: async () => ({
+        totalHits: 1,
+        timeToExpire: 60,
+        isBlocked: false,
+        timeToBlockExpire: 0,
+      }),
+    })
     .compile();
   const app = moduleRef.createNestApplication();
   setupApp(app);
@@ -40,7 +47,9 @@ export class Browser {
   }
 
   get cookieHeader() {
-    return Object.entries(this.cookies).map(([k, v]) => `${k}=${v}`).join('; ');
+    return Object.entries(this.cookies)
+      .map(([k, v]) => `${k}=${v}`)
+      .join('; ');
   }
 
   cookie(name: string) {
@@ -48,12 +57,24 @@ export class Browser {
   }
 
   async get(path: string) {
-    return this.store(await request(this.app.getHttpServer()).get(`/api/v1${path}`).set('Cookie', this.cookieHeader));
+    return this.store(
+      await request(this.app.getHttpServer())
+        .get(`/api/v1${path}`)
+        .set('Cookie', this.cookieHeader),
+    );
   }
 
-  async send(method: 'post' | 'patch' | 'put' | 'delete', path: string, body?: object, opts: { csrf?: boolean } = {}) {
-    let req = request(this.app.getHttpServer())[method](`/api/v1${path}`).set('Cookie', this.cookieHeader);
-    if (opts.csrf !== false && this.cookies.atylab_csrf) req = req.set('x-csrf-token', this.cookies.atylab_csrf);
+  async send(
+    method: 'post' | 'patch' | 'put' | 'delete',
+    path: string,
+    body?: object,
+    opts: { csrf?: boolean } = {},
+  ) {
+    let req = request(this.app.getHttpServer())
+      [method](`/api/v1${path}`)
+      .set('Cookie', this.cookieHeader);
+    if (opts.csrf !== false && this.cookies.atylab_csrf)
+      req = req.set('x-csrf-token', this.cookies.atylab_csrf);
     return this.store(await req.send(body ?? {}));
   }
 

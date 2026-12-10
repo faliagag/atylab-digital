@@ -22,16 +22,24 @@ describe('Cadena de hash de la bitácora', () => {
   });
   it('el hash es determinista y depende del hash anterior', () => {
     const h1 = computeAuditHash(GENESIS_HASH, base);
-    expect(computeAuditHash(GENESIS_HASH, { ...base, after: { a: { c: 3, d: 2 }, b: 1 } })).toBe(h1);
+    expect(computeAuditHash(GENESIS_HASH, { ...base, after: { a: { c: 3, d: 2 }, b: 1 } })).toBe(
+      h1,
+    );
     expect(computeAuditHash('f'.repeat(64), base)).not.toBe(h1);
   });
   it('cualquier alteración del contenido cambia el hash', () => {
     const h1 = computeAuditHash(GENESIS_HASH, base);
     expect(computeAuditHash(GENESIS_HASH, { ...base, action: 'editar' })).not.toBe(h1);
-    expect(computeAuditHash(GENESIS_HASH, { ...base, after: { b: 2, a: { d: 2, c: 3 } } })).not.toBe(h1);
+    expect(
+      computeAuditHash(GENESIS_HASH, { ...base, after: { b: 2, a: { d: 2, c: 3 } } }),
+    ).not.toBe(h1);
   });
   it('las instantáneas ocultan secretos', () => {
-    const s = snapshot({ email: 'a@b.cl', passwordHash: '$argon2id$...', mfaSecretEnc: null }) as Record<string, unknown>;
+    const s = snapshot({
+      email: 'a@b.cl',
+      passwordHash: '$argon2id$...',
+      mfaSecretEnc: null,
+    }) as Record<string, unknown>;
     expect(s.passwordHash).toBe('[PROTEGIDO]');
     expect(s.mfaSecretEnc).toBeNull();
     expect(s.email).toBe('a@b.cl');

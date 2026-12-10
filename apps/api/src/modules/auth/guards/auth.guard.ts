@@ -1,4 +1,11 @@
-import { CanActivate, ExecutionContext, ForbiddenException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { APP_ENV, type AppEnv } from '../../../config/env';
@@ -40,7 +47,10 @@ export class AuthGuard implements CanActivate {
 
     let payload: AccessTokenPayload;
     try {
-      payload = await this.jwt.verifyAsync<AccessTokenPayload>(token, { secret: this.env.jwtAccessSecret, algorithms: ['HS256'] });
+      payload = await this.jwt.verifyAsync<AccessTokenPayload>(token, {
+        secret: this.env.jwtAccessSecret,
+        algorithms: ['HS256'],
+      });
     } catch {
       throw new UnauthorizedException('Sesión expirada o inválida');
     }
@@ -53,11 +63,24 @@ export class AuthGuard implements CanActivate {
         revokedAt: true,
         expiresAt: true,
         user: {
-          select: { id: true, email: true, fullName: true, type: true, organizationId: true, status: true, mustChangePassword: true },
+          select: {
+            id: true,
+            email: true,
+            fullName: true,
+            type: true,
+            organizationId: true,
+            status: true,
+            mustChangePassword: true,
+          },
         },
       },
     });
-    if (!session || session.userId !== payload.sub || session.revokedAt || session.expiresAt < new Date())
+    if (
+      !session ||
+      session.userId !== payload.sub ||
+      session.revokedAt ||
+      session.expiresAt < new Date()
+    )
       throw new UnauthorizedException('La sesión fue cerrada');
     const u = session.user;
     if (u.status !== 'ACTIVO') throw new UnauthorizedException('Usuario no habilitado');
@@ -76,11 +99,21 @@ export class AuthGuard implements CanActivate {
       mustChangePassword: u.mustChangePassword,
     };
 
-    if (u.type === 'CLIENTE' && !this.reflector.getAllAndOverride<boolean>(ALLOW_CLIENT_USERS, targets))
+    if (
+      u.type === 'CLIENTE' &&
+      !this.reflector.getAllAndOverride<boolean>(ALLOW_CLIENT_USERS, targets)
+    )
       throw new ForbiddenException('Recurso no disponible para usuarios del portal de clientes');
 
-    if (u.mustChangePassword && !this.reflector.getAllAndOverride<boolean>(ALLOW_PASSWORD_CHANGE_PENDING, targets))
-      throw new BusinessError('CAMBIO_CLAVE_REQUERIDO', 'Debe cambiar su contraseña antes de continuar', 403);
+    if (
+      u.mustChangePassword &&
+      !this.reflector.getAllAndOverride<boolean>(ALLOW_PASSWORD_CHANGE_PENDING, targets)
+    )
+      throw new BusinessError(
+        'CAMBIO_CLAVE_REQUERIDO',
+        'Debe cambiar su contraseña antes de continuar',
+        403,
+      );
 
     return true;
   }

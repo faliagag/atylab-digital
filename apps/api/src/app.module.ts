@@ -20,7 +20,9 @@ import { UsersModule } from './modules/users/users.module';
   imports: [
     CoreModule,
     // Límite general por IP; los endpoints sensibles (login, MFA) tienen límites propios más estrictos.
-    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: Number(process.env.RATE_LIMIT_PER_MINUTE ?? 300) }]),
+    ThrottlerModule.forRoot([
+      { name: 'default', ttl: 60_000, limit: Number(process.env.RATE_LIMIT_PER_MINUTE ?? 300) },
+    ]),
     AuditModule,
     AuthModule,
     UsersModule,

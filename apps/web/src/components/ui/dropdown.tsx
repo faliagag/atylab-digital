@@ -6,17 +6,31 @@ import { cn } from '@/lib/utils';
 export const DropdownMenu = DM.Root;
 export const DropdownMenuTrigger = DM.Trigger;
 
-export function DropdownMenuContent({ children, align = 'end' }: { children: React.ReactNode; align?: 'start' | 'end' | 'center' }) {
+export function DropdownMenuContent({
+  children,
+  align = 'end',
+}: {
+  children: React.ReactNode;
+  align?: 'start' | 'end' | 'center';
+}) {
   return (
     <DM.Portal>
-      <DM.Content align={align} sideOffset={4} className="z-50 min-w-48 rounded-md border border-border bg-surface p-1 shadow-lg">
+      <DM.Content
+        align={align}
+        sideOffset={4}
+        className="z-50 min-w-48 rounded-md border border-border bg-surface p-1 shadow-lg"
+      >
         {children}
       </DM.Content>
     </DM.Portal>
   );
 }
 
-export function DropdownMenuItem({ className, danger, ...props }: React.ComponentProps<typeof DM.Item> & { danger?: boolean }) {
+export function DropdownMenuItem({
+  className,
+  danger,
+  ...props
+}: React.ComponentProps<typeof DM.Item> & { danger?: boolean }) {
   return (
     <DM.Item
       className={cn(

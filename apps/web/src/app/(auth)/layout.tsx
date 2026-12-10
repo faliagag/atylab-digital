@@ -8,10 +8,13 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <div className="max-w-md space-y-4">
           <h1 className="text-3xl font-semibold leading-tight">Gestión integral del laboratorio</h1>
           <p className="text-white/75">
-            Trazabilidad de muestras, ensayos, equipos, informes y calidad ISO/IEC 17025 en una sola plataforma segura y auditable.
+            Trazabilidad de muestras, ensayos, equipos, informes y calidad ISO/IEC 17025 en una sola
+            plataforma segura y auditable.
           </p>
         </div>
-        <p className="text-xs text-white/50">ATYLAB · Acceso exclusivo para personal autorizado. Toda actividad queda registrada.</p>
+        <p className="text-xs text-white/50">
+          ATYLAB · Acceso exclusivo para personal autorizado. Toda actividad queda registrada.
+        </p>
       </div>
       <div className="flex items-center justify-center p-6">
         <div className="w-full max-w-sm">{children}</div>

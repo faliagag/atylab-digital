@@ -13,8 +13,14 @@ import { Checkbox } from '@/components/ui/misc';
 
 const base = {
   fullName: z.string().trim().min(3, 'Mínimo 3 caracteres').max(160),
-  rut: z.string().trim().refine((v) => v === '' || isValidRut(v), 'RUT inválido'),
-  phone: z.string().trim().refine((v) => v === '' || /^[+\d\s()-]{6,30}$/.test(v), 'Teléfono inválido'),
+  rut: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || isValidRut(v), 'RUT inválido'),
+  phone: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || /^[+\d\s()-]{6,30}$/.test(v), 'Teléfono inválido'),
   position: z.string().trim().max(120),
 };
 export const createUserSchema = z.object({
@@ -28,16 +34,38 @@ export type CreateUserValues = z.infer<typeof createUserSchema>;
 
 export function useRolesAndBranches() {
   const roles = useQuery({ queryKey: ['roles'], queryFn: () => api<Role[]>('/roles') });
-  const branches = useQuery({ queryKey: ['branches'], queryFn: () => api<Branch[]>('/branches'), retry: false });
+  const branches = useQuery({
+    queryKey: ['branches'],
+    queryFn: () => api<Branch[]>('/branches'),
+    retry: false,
+  });
   return { roles: roles.data ?? [], branches: branches.data ?? [] };
 }
 
-function CheckList<T extends { id: string; name: string }>({ items, value, onChange, render }: { items: T[]; value: string[]; onChange: (v: string[]) => void; render?: (i: T) => React.ReactNode }) {
+function CheckList<T extends { id: string; name: string }>({
+  items,
+  value,
+  onChange,
+  render,
+}: {
+  items: T[];
+  value: string[];
+  onChange: (v: string[]) => void;
+  render?: (i: T) => React.ReactNode;
+}) {
   return (
     <div className="grid max-h-56 gap-1.5 overflow-y-auto rounded-md border border-border p-2 sm:grid-cols-2">
       {items.map((i) => (
-        <label key={i.id} className="flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-background">
-          <Checkbox checked={value.includes(i.id)} onCheckedChange={(c) => onChange(c ? [...value, i.id] : value.filter((x) => x !== i.id))} />
+        <label
+          key={i.id}
+          className="flex cursor-pointer items-center gap-2 rounded px-1 py-0.5 text-sm hover:bg-background"
+        >
+          <Checkbox
+            checked={value.includes(i.id)}
+            onCheckedChange={(c) =>
+              onChange(c ? [...value, i.id] : value.filter((x) => x !== i.id))
+            }
+          />
           {render ? render(i) : i.name}
         </label>
       ))}
@@ -45,22 +73,64 @@ function CheckList<T extends { id: string; name: string }>({ items, value, onCha
   );
 }
 
-export function RoleBranchFields({ roleIds, branchIds, setRoleIds, setBranchIds, roleError }: { roleIds: string[]; branchIds: string[]; setRoleIds: (v: string[]) => void; setBranchIds: (v: string[]) => void; roleError?: string }) {
+export function RoleBranchFields({
+  roleIds,
+  branchIds,
+  setRoleIds,
+  setBranchIds,
+  roleError,
+}: {
+  roleIds: string[];
+  branchIds: string[];
+  setRoleIds: (v: string[]) => void;
+  setBranchIds: (v: string[]) => void;
+  roleError?: string;
+}) {
   const { roles, branches } = useRolesAndBranches();
   return (
     <>
-      <Field label="Roles" error={roleError} hint="Los permisos efectivos son la suma de los roles (con el alcance más amplio).">
-        <CheckList items={roles.filter((r) => r.active && !r.isExternal)} value={roleIds} onChange={setRoleIds} />
+      <Field
+        label="Roles"
+        error={roleError}
+        hint="Los permisos efectivos son la suma de los roles (con el alcance más amplio)."
+      >
+        <CheckList
+          items={roles.filter((r) => r.active && !r.isExternal)}
+          value={roleIds}
+          onChange={setRoleIds}
+        />
       </Field>
       <Field label="Sucursales" hint="Determina el alcance «sucursal» de los permisos.">
-        <CheckList items={branches.filter((b) => b.active)} value={branchIds} onChange={setBranchIds} render={(b) => `${b.code} · ${b.name}`} />
+        <CheckList
+          items={branches.filter((b) => b.active)}
+          value={branchIds}
+          onChange={setBranchIds}
+          render={(b) => `${b.code} · ${b.name}`}
+        />
       </Field>
     </>
   );
 }
 
-export function CreateUserForm({ onSubmit, onCancel }: { onSubmit: (v: CreateUserValues) => Promise<void>; onCancel: () => void }) {
-  const form = useForm<CreateUserValues>({ resolver: zodResolver(createUserSchema), defaultValues: { email: '', fullName: '', rut: '', phone: '', position: '', roleIds: [], branchIds: [] } });
+export function CreateUserForm({
+  onSubmit,
+  onCancel,
+}: {
+  onSubmit: (v: CreateUserValues) => Promise<void>;
+  onCancel: () => void;
+}) {
+  const form = useForm<CreateUserValues>({
+    resolver: zodResolver(createUserSchema),
+    defaultValues: {
+      email: '',
+      fullName: '',
+      rut: '',
+      phone: '',
+      position: '',
+      roleIds: [],
+      branchIds: [],
+    },
+  });
   const e = form.formState.errors;
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
@@ -72,7 +142,14 @@ export function CreateUserForm({ onSubmit, onCancel }: { onSubmit: (v: CreateUse
           <Input id="email" type="email" {...form.register('email')} />
         </Field>
         <Field label="RUT" htmlFor="rut" error={e.rut?.message}>
-          <Input id="rut" placeholder="12.345.678-5" {...form.register('rut', { onBlur: (ev) => isValidRut(ev.target.value) && form.setValue('rut', formatRut(ev.target.value)) })} />
+          <Input
+            id="rut"
+            placeholder="12.345.678-5"
+            {...form.register('rut', {
+              onBlur: (ev) =>
+                isValidRut(ev.target.value) && form.setValue('rut', formatRut(ev.target.value)),
+            })}
+          />
         </Field>
         <Field label="Teléfono" htmlFor="phone" error={e.phone?.message}>
           <Input id="phone" placeholder="+56 9 1234 5678" {...form.register('phone')} />
@@ -89,30 +166,61 @@ export function CreateUserForm({ onSubmit, onCancel }: { onSubmit: (v: CreateUse
         roleError={e.roleIds?.message}
       />
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>
-        <Button type="submit" loading={form.formState.isSubmitting}>Crear usuario</Button>
+        <Button type="button" variant="outline" onClick={onCancel}>
+          Cancelar
+        </Button>
+        <Button type="submit" loading={form.formState.isSubmitting}>
+          Crear usuario
+        </Button>
       </DialogFooter>
     </form>
   );
 }
 
-export function EditUserForm({ user, onSubmit }: { user: UserRow; onSubmit: (v: z.infer<typeof editUserSchema>) => Promise<void> }) {
+export function EditUserForm({
+  user,
+  onSubmit,
+}: {
+  user: UserRow;
+  onSubmit: (v: z.infer<typeof editUserSchema>) => Promise<void>;
+}) {
   const form = useForm<z.infer<typeof editUserSchema>>({
     resolver: zodResolver(editUserSchema),
-    values: { fullName: user.fullName, rut: user.rut ? formatRut(user.rut) : '', phone: user.phone ?? '', position: user.position ?? '' },
+    values: {
+      fullName: user.fullName,
+      rut: user.rut ? formatRut(user.rut) : '',
+      phone: user.phone ?? '',
+      position: user.position ?? '',
+    },
   });
   const e = form.formState.errors;
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Nombre completo" htmlFor="efn" error={e.fullName?.message}><Input id="efn" {...form.register('fullName')} /></Field>
-        <Field label="Correo electrónico"><Input value={user.email} disabled /></Field>
-        <Field label="RUT" htmlFor="erut" error={e.rut?.message}><Input id="erut" {...form.register('rut')} /></Field>
-        <Field label="Teléfono" htmlFor="eph" error={e.phone?.message}><Input id="eph" {...form.register('phone')} /></Field>
-        <Field label="Cargo" htmlFor="epos" error={e.position?.message}><Input id="epos" {...form.register('position')} /></Field>
+        <Field label="Nombre completo" htmlFor="efn" error={e.fullName?.message}>
+          <Input id="efn" {...form.register('fullName')} />
+        </Field>
+        <Field label="Correo electrónico">
+          <Input value={user.email} disabled />
+        </Field>
+        <Field label="RUT" htmlFor="erut" error={e.rut?.message}>
+          <Input id="erut" {...form.register('rut')} />
+        </Field>
+        <Field label="Teléfono" htmlFor="eph" error={e.phone?.message}>
+          <Input id="eph" {...form.register('phone')} />
+        </Field>
+        <Field label="Cargo" htmlFor="epos" error={e.position?.message}>
+          <Input id="epos" {...form.register('position')} />
+        </Field>
       </div>
       <div className="flex justify-end">
-        <Button type="submit" loading={form.formState.isSubmitting} disabled={!form.formState.isDirty}>Guardar cambios</Button>
+        <Button
+          type="submit"
+          loading={form.formState.isSubmitting}
+          disabled={!form.formState.isDirty}
+        >
+          Guardar cambios
+        </Button>
       </div>
     </form>
   );

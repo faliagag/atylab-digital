@@ -1,4 +1,11 @@
-import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
+import {
+  ArgumentsHost,
+  Catch,
+  ExceptionFilter,
+  HttpException,
+  HttpStatus,
+  Logger,
+} from '@nestjs/common';
 import type { Response } from 'express';
 import { Prisma } from '../../generated/prisma/client';
 import { AuditService } from '../../modules/audit/audit.service';
@@ -38,7 +45,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     if (exception instanceof HttpException) {
       status = exception.getStatus();
-      const body = exception.getResponse() as string | { message?: string | string[]; code?: string; details?: unknown };
+      const body = exception.getResponse() as
+        | string
+        | { message?: string | string[]; code?: string; details?: unknown };
       code = STATUS_TEXT[status] ?? 'ERROR';
       if (typeof body === 'string') message = body;
       else {
@@ -66,7 +75,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
       }
     }
 
-    if (status >= 500) this.logger.error(`[${req.correlationId}] ${req.method} ${req.url}`, exception as Error);
+    if (status >= 500)
+      this.logger.error(`[${req.correlationId}] ${req.method} ${req.url}`, exception as Error);
 
     if (status === HttpStatus.FORBIDDEN && req.user) {
       await this.audit

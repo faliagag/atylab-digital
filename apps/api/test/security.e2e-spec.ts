@@ -26,11 +26,23 @@ describe('Fase 1 — Seguridad, RBAC y bitácora (integración con PostgreSQL)',
   let seq = 0;
   async function createUser(roleKey: string) {
     const email = `${roleKey}.${++seq}.${Date.now()}@atylab.test`;
-    const res = await admin.send('post', '/users', { email, fullName: `Prueba ${roleKey}`, roleIds: [roleIds[roleKey]], branchIds: [branchId] });
+    const res = await admin.send('post', '/users', {
+      email,
+      fullName: `Prueba ${roleKey}`,
+      roleIds: [roleIds[roleKey]],
+      branchIds: [branchId],
+    });
     expect(res.status).toBe(201);
     const b = new Browser(app);
     await b.login(email, res.body.temporaryPassword);
-    expect((await b.send('post', '/auth/change-password', { currentPassword: res.body.temporaryPassword, newPassword: NEW_PWD })).status).toBe(200);
+    expect(
+      (
+        await b.send('post', '/auth/change-password', {
+          currentPassword: res.body.temporaryPassword,
+          newPassword: NEW_PWD,
+        })
+      ).status,
+    ).toBe(200);
     return { browser: b, id: res.body.user.id as string, email };
   }
 
@@ -48,10 +60,20 @@ describe('Fase 1 — Seguridad, RBAC y bitácora (integración con PostgreSQL)',
       expect(login.status).toBe(200);
       expect(login.body.user.mustChangePassword).toBe(true);
       expect((await admin.get('/users')).body.code).toBe('CAMBIO_CLAVE_REQUERIDO');
-      const weak = await admin.send('post', '/auth/change-password', { currentPassword: SUPER.password, newPassword: 'debil' });
+      const weak = await admin.send('post', '/auth/change-password', {
+        currentPassword: SUPER.password,
+        newPassword: 'debil',
+      });
       expect(weak.status).toBe(422);
       expect(weak.body.code).toBe('CLAVE_NO_CUMPLE_POLITICA');
-      expect((await admin.send('post', '/auth/change-password', { currentPassword: SUPER.password, newPassword: NEW_PWD })).status).toBe(200);
+      expect(
+        (
+          await admin.send('post', '/auth/change-password', {
+            currentPassword: SUPER.password,
+            newPassword: NEW_PWD,
+          })
+        ).status,
+      ).toBe(200);
       expect((await admin.get('/users')).status).toBe(200);
     });
 
@@ -61,7 +83,12 @@ describe('Fase 1 — Seguridad, RBAC y bitácora (integración con PostgreSQL)',
     });
 
     it('exige token CSRF en operaciones con cookies', async () => {
-      const r = await admin.send('post', '/users', { email: 'x@atylab.test', fullName: 'Xxx', roleIds: [] }, { csrf: false });
+      const r = await admin.send(
+        'post',
+        '/users',
+        { email: 'x@atylab.test', fullName: 'Xxx', roleIds: [] },
+        { csrf: false },
+      );
       expect(r.status).toBe(403);
       expect(r.body.message).toMatch(/CSRF/);
     });
@@ -69,7 +96,8 @@ describe('Fase 1 — Seguridad, RBAC y bitácora (integración con PostgreSQL)',
     it('bloquea temporalmente tras intentos fallidos y lo registra', async () => {
       const { email } = await createUser('laboratorista');
       const b = new Browser(app);
-      for (let i = 0; i < 3; i++) expect((await b.login(email, 'Incorrecta#2026x')).status).toBe(401);
+      for (let i = 0; i < 3; i++)
+        expect((await b.login(email, 'Incorrecta#2026x')).status).toBe(401);
       const locked = await b.login(email, NEW_PWD);
       expect(locked.status).toBe(401);
       expect(locked.body.code).toBe('BLOQUEO_TEMPORAL');
@@ -97,7 +125,9 @@ describe('Fase 1 — Seguridad, RBAC y bitácora (integración con PostgreSQL)',
       expect(setup.status).toBe(200);
       expect(setup.body.qrDataUrl).toMatch(/^data:image\/png;base64,/);
       expect((await browser.send('post', '/auth/mfa/enable', { code: '000000' })).status).toBe(422);
-      const enable = await browser.send('post', '/auth/mfa/enable', { code: totpNow(setup.body.secret) });
+      const enable = await browser.send('post', '/auth/mfa/enable', {
+        code: totpNow(setup.body.secret),
+      });
       expect(enable.body.recoveryCodes).toHaveLength(10);
       const stored = await prisma.user.findUniqueOrThrow({ where: { email } });
       expect(stored.mfaSecretEnc).not.toContain(setup.body.secret);
@@ -106,16 +136,29 @@ describe('Fase 1 — Seguridad, RBAC y bitácora (integración con PostgreSQL)',
       const step1 = await b.login(email, NEW_PWD);
       expect(step1.body).toEqual({ mfaRequired: true, mfaToken: expect.any(String) });
       expect(b.cookie('atylab_at')).toBeUndefined();
-      expect((await b.send('post', '/auth/mfa/verify', { mfaToken: step1.body.mfaToken, code: totpNow(setup.body.secret) })).status).toBe(200);
+      expect(
+        (
+          await b.send('post', '/auth/mfa/verify', {
+            mfaToken: step1.body.mfaToken,
+            code: totpNow(setup.body.secret),
+          })
+        ).status,
+      ).toBe(200);
       expect((await b.get('/auth/me')).status).toBe(200);
 
       const rc = enable.body.recoveryCodes[0];
       const b2 = new Browser(app);
       const s2 = await b2.login(email, NEW_PWD);
-      expect((await b2.send('post', '/auth/mfa/verify', { mfaToken: s2.body.mfaToken, code: rc })).status).toBe(200);
+      expect(
+        (await b2.send('post', '/auth/mfa/verify', { mfaToken: s2.body.mfaToken, code: rc }))
+          .status,
+      ).toBe(200);
       const b3 = new Browser(app);
       const s3 = await b3.login(email, NEW_PWD);
-      expect((await b3.send('post', '/auth/mfa/verify', { mfaToken: s3.body.mfaToken, code: rc })).status).toBe(401);
+      expect(
+        (await b3.send('post', '/auth/mfa/verify', { mfaToken: s3.body.mfaToken, code: rc }))
+          .status,
+      ).toBe(401);
     });
   });
 
@@ -123,12 +166,16 @@ describe('Fase 1 — Seguridad, RBAC y bitácora (integración con PostgreSQL)',
     it('niega endpoints sin permiso y registra el intento en la bitácora', async () => {
       const { browser, id } = await createUser('laboratorista');
       expect((await browser.get('/users')).status).toBe(403);
-      expect(await prisma.auditLog.findFirst({ where: { userId: id, result: 'DENEGADO' } })).not.toBeNull();
+      expect(
+        await prisma.auditLog.findFirst({ where: { userId: id, result: 'DENEGADO' } }),
+      ).not.toBeNull();
     });
 
     it('entrega permisos efectivos para construir el menú', async () => {
       const { browser } = await createUser('laboratorista');
-      const codes = (await browser.get('/auth/me')).body.permissions.map((p: { code: string }) => p.code);
+      const codes = (await browser.get('/auth/me')).body.permissions.map(
+        (p: { code: string }) => p.code,
+      );
       expect(codes).toContain('muestras:ver');
       expect(codes).not.toContain('usuarios:ver');
     });
@@ -136,60 +183,126 @@ describe('Fase 1 — Seguridad, RBAC y bitácora (integración con PostgreSQL)',
     it('impide la escalada de privilegios al asignar roles', async () => {
       const { browser } = await createUser('administrador_general');
       const target = await createUser('comercial');
-      expect((await browser.send('put', `/users/${target.id}/roles`, { roleIds: [roleIds.superadministrador] })).status).toBe(403);
-      expect((await browser.send('put', `/users/${target.id}/roles`, { roleIds: [roleIds.firmante] })).status).toBe(403);
+      expect(
+        (
+          await browser.send('put', `/users/${target.id}/roles`, {
+            roleIds: [roleIds.superadministrador],
+          })
+        ).status,
+      ).toBe(403);
+      expect(
+        (await browser.send('put', `/users/${target.id}/roles`, { roleIds: [roleIds.firmante] }))
+          .status,
+      ).toBe(403);
     });
 
     it('nadie puede modificar sus propios roles', async () => {
       const me = await admin.get('/auth/me');
-      const r = await admin.send('put', `/users/${me.body.id}/roles`, { roleIds: [roleIds.superadministrador, roleIds.gerencia] });
+      const r = await admin.send('put', `/users/${me.body.id}/roles`, {
+        roleIds: [roleIds.superadministrador, roleIds.gerencia],
+      });
       expect(r.status).toBe(403);
       expect(r.body.code).toBe('ACCION_SOBRE_SI_MISMO');
     });
 
     it('Superadministrador inmutable, firma no delegable y concurrencia en roles', async () => {
       const superRole = await admin.get(`/roles/${roleIds.superadministrador}`);
-      expect((await admin.send('put', `/roles/${roleIds.superadministrador}/permissions`, { grants: [], version: superRole.body.version })).body.code).toBe('ROL_PROTEGIDO');
-      const created = await admin.send('post', '/roles', { key: `rol_prueba_${Date.now()}`, name: `Rol prueba ${Date.now()}` });
+      expect(
+        (
+          await admin.send('put', `/roles/${roleIds.superadministrador}/permissions`, {
+            grants: [],
+            version: superRole.body.version,
+          })
+        ).body.code,
+      ).toBe('ROL_PROTEGIDO');
+      const created = await admin.send('post', '/roles', {
+        key: `rol_prueba_${Date.now()}`,
+        name: `Rol prueba ${Date.now()}`,
+      });
       expect(created.status).toBe(201);
-      const bad = await admin.send('put', `/roles/${created.body.id}/permissions`, { grants: [{ code: 'firma:firmar', scope: 'global' }], version: created.body.version });
+      const bad = await admin.send('put', `/roles/${created.body.id}/permissions`, {
+        grants: [{ code: 'firma:firmar', scope: 'global' }],
+        version: created.body.version,
+      });
       expect(bad.body.code).toBe('FIRMA_PERSONAL');
-      const ok = await admin.send('put', `/roles/${created.body.id}/permissions`, { grants: [{ code: 'muestras:ver', scope: 'sucursal' }], version: created.body.version });
+      const ok = await admin.send('put', `/roles/${created.body.id}/permissions`, {
+        grants: [{ code: 'muestras:ver', scope: 'sucursal' }],
+        version: created.body.version,
+      });
       expect(ok.status).toBe(200);
-      const stale = await admin.send('put', `/roles/${created.body.id}/permissions`, { grants: [], version: created.body.version });
+      const stale = await admin.send('put', `/roles/${created.body.id}/permissions`, {
+        grants: [],
+        version: created.body.version,
+      });
       expect(stale.status).toBe(409);
     });
 
     it('un usuario CLIENTE no accede a ningún endpoint interno', async () => {
-      const org = await prisma.organization.create({ data: { kind: 'CLIENTE', legalName: `Cliente prueba ${Date.now()}` } });
-      const res = await admin.send('post', '/users', { email: `cli${Date.now()}@cliente.test`, fullName: 'Cliente', type: 'CLIENTE', organizationId: org.id, roleIds: [roleIds.cliente] });
+      const org = await prisma.organization.create({
+        data: { kind: 'CLIENTE', legalName: `Cliente prueba ${Date.now()}` },
+      });
+      const res = await admin.send('post', '/users', {
+        email: `cli${Date.now()}@cliente.test`,
+        fullName: 'Cliente',
+        type: 'CLIENTE',
+        organizationId: org.id,
+        roleIds: [roleIds.cliente],
+      });
       expect(res.status).toBe(201);
       const b = new Browser(app);
       await b.login(res.body.user.email, res.body.temporaryPassword);
-      await b.send('post', '/auth/change-password', { currentPassword: res.body.temporaryPassword, newPassword: NEW_PWD });
+      await b.send('post', '/auth/change-password', {
+        currentPassword: res.body.temporaryPassword,
+        newPassword: NEW_PWD,
+      });
       expect((await b.get('/auth/me')).status).toBe(200);
-      for (const path of ['/users', '/roles', '/audit-logs', '/dashboard/summary', '/branches']) expect((await b.get(path)).status).toBe(403);
+      for (const path of ['/users', '/roles', '/audit-logs', '/dashboard/summary', '/branches'])
+        expect((await b.get(path)).status).toBe(403);
     });
 
     it('no permite asignar un rol interno a un usuario cliente', async () => {
-      const org = await prisma.organization.create({ data: { kind: 'CLIENTE', legalName: `Cliente prueba 2 ${Date.now()}` } });
-      const res = await admin.send('post', '/users', { email: `cli2${Date.now()}@cliente.test`, fullName: 'Cliente 2', type: 'CLIENTE', organizationId: org.id, roleIds: [roleIds.gerencia] });
+      const org = await prisma.organization.create({
+        data: { kind: 'CLIENTE', legalName: `Cliente prueba 2 ${Date.now()}` },
+      });
+      const res = await admin.send('post', '/users', {
+        email: `cli2${Date.now()}@cliente.test`,
+        fullName: 'Cliente 2',
+        type: 'CLIENTE',
+        organizationId: org.id,
+        roleIds: [roleIds.gerencia],
+      });
       expect(res.body.code).toBe('ROL_INCOMPATIBLE');
     });
   });
 
   describe('Gestión de usuarios', () => {
     it('valida RUT chileno y rechaza campos no permitidos', async () => {
-      const r = await admin.send('post', '/users', { email: 'rut@atylab.test', fullName: 'Rut Malo', rut: '12.345.678-9', roleIds: [roleIds.comercial] });
+      const r = await admin.send('post', '/users', {
+        email: 'rut@atylab.test',
+        fullName: 'Rut Malo',
+        rut: '12.345.678-9',
+        roleIds: [roleIds.comercial],
+      });
       expect(r.status).toBe(400);
       expect(JSON.stringify(r.body.details)).toMatch(/RUT inválido/);
-      expect((await admin.send('post', '/users', { email: 'e@atylab.test', fullName: 'Extra', roleIds: [], isAdmin: true })).status).toBe(400);
+      expect(
+        (
+          await admin.send('post', '/users', {
+            email: 'e@atylab.test',
+            fullName: 'Extra',
+            roleIds: [],
+            isAdmin: true,
+          })
+        ).status,
+      ).toBe(400);
     });
 
     it('bloquear un usuario cierra sus sesiones de inmediato', async () => {
       const { browser, id, email } = await createUser('comercial');
       expect((await browser.get('/auth/me')).status).toBe(200);
-      expect((await admin.send('post', `/users/${id}/block`, { reason: 'Prueba de bloqueo' })).status).toBe(200);
+      expect(
+        (await admin.send('post', `/users/${id}/block`, { reason: 'Prueba de bloqueo' })).status,
+      ).toBe(200);
       expect((await browser.get('/auth/me')).status).toBe(401);
       expect((await new Browser(app).login(email, NEW_PWD)).body.code).toBe('USUARIO_BLOQUEADO');
     });
@@ -197,15 +310,34 @@ describe('Fase 1 — Seguridad, RBAC y bitácora (integración con PostgreSQL)',
     it('control de concurrencia optimista al editar', async () => {
       const { id } = await createUser('comercial');
       const u = await admin.get(`/users/${id}`);
-      expect((await admin.send('patch', `/users/${id}`, { fullName: 'Nombre A', version: u.body.version })).status).toBe(200);
-      expect((await admin.send('patch', `/users/${id}`, { fullName: 'Nombre B', version: u.body.version })).status).toBe(409);
+      expect(
+        (
+          await admin.send('patch', `/users/${id}`, {
+            fullName: 'Nombre A',
+            version: u.body.version,
+          })
+        ).status,
+      ).toBe(200);
+      expect(
+        (
+          await admin.send('patch', `/users/${id}`, {
+            fullName: 'Nombre B',
+            version: u.body.version,
+          })
+        ).status,
+      ).toBe(409);
     });
 
     it('restablecer contraseña entrega una temporal y obliga a cambiarla', async () => {
       const { id, email } = await createUser('comercial');
-      const r = await admin.send('post', `/users/${id}/reset-password`, { reason: 'Olvido de contraseña' });
+      const r = await admin.send('post', `/users/${id}/reset-password`, {
+        reason: 'Olvido de contraseña',
+      });
       expect(r.body.temporaryPassword).toHaveLength(16);
-      expect((await new Browser(app).login(email, r.body.temporaryPassword)).body.user.mustChangePassword).toBe(true);
+      expect(
+        (await new Browser(app).login(email, r.body.temporaryPassword)).body.user
+          .mustChangePassword,
+      ).toBe(true);
     });
   });
 
@@ -213,12 +345,16 @@ describe('Fase 1 — Seguridad, RBAC y bitácora (integración con PostgreSQL)',
     it('registra valor anterior, valor nuevo, motivo y correlación, sin secretos', async () => {
       const { id } = await createUser('comercial');
       await admin.send('post', `/users/${id}/deactivate`, { reason: 'Término de contrato' });
-      const log = await prisma.auditLog.findFirstOrThrow({ where: { entityId: id, action: 'desactivar' } });
+      const log = await prisma.auditLog.findFirstOrThrow({
+        where: { entityId: id, action: 'desactivar' },
+      });
       expect(log.before).toEqual({ status: 'ACTIVO' });
       expect(log.after).toEqual({ status: 'INACTIVO' });
       expect(log.reason).toBe('Término de contrato');
       expect(log.correlationId).toBeTruthy();
-      const creation = await prisma.auditLog.findFirstOrThrow({ where: { entityId: id, action: 'crear' } });
+      const creation = await prisma.auditLog.findFirstOrThrow({
+        where: { entityId: id, action: 'crear' },
+      });
       expect(JSON.stringify(creation.after)).not.toMatch(/argon2/);
     });
 
@@ -243,7 +379,9 @@ describe('Fase 1 — Seguridad, RBAC y bitácora (integración con PostgreSQL)',
       await owner.connect();
       try {
         await owner.query('ALTER TABLE audit_logs DISABLE TRIGGER audit_logs_immutable');
-        await owner.query("UPDATE audit_logs SET reason = 'manipulado' WHERE sequence = (SELECT max(sequence) - 2 FROM audit_logs)");
+        await owner.query(
+          "UPDATE audit_logs SET reason = 'manipulado' WHERE sequence = (SELECT max(sequence) - 2 FROM audit_logs)",
+        );
         await owner.query('ALTER TABLE audit_logs ENABLE TRIGGER audit_logs_immutable');
       } finally {
         await owner.end();

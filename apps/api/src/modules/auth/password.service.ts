@@ -5,7 +5,12 @@ import { checkPassword } from '@atylab/validation';
 import { BusinessError } from '../../common/http/errors';
 
 /** Parámetros Argon2id (OWASP Password Storage Cheat Sheet: m ≥ 19 MiB, t ≥ 2). */
-const ARGON2_OPTIONS = { type: argon2.argon2id, memoryCost: 65536, timeCost: 3, parallelism: 1 } as const;
+const ARGON2_OPTIONS = {
+  type: argon2.argon2id,
+  memoryCost: 65536,
+  timeCost: 3,
+  parallelism: 1,
+} as const;
 
 @Injectable()
 export class PasswordService {
@@ -32,12 +37,23 @@ export class PasswordService {
   /** Valida la política de contraseñas y lanza un error de negocio con el detalle. */
   assertPolicy(password: string, context: { email?: string } = {}) {
     const r = checkPassword(password, context);
-    if (!r.valid) throw new BusinessError('CLAVE_NO_CUMPLE_POLITICA', 'La contraseña no cumple la política de seguridad', 422, r.errors);
+    if (!r.valid)
+      throw new BusinessError(
+        'CLAVE_NO_CUMPLE_POLITICA',
+        'La contraseña no cumple la política de seguridad',
+        422,
+        r.errors,
+      );
   }
 
   /** Genera una contraseña temporal que cumple la política (para restablecimiento por administrador). */
   generateTemporary(): string {
-    const sets = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnopqrstuvwxyz', '23456789', '#$%&*+-=?@'];
+    const sets = [
+      'ABCDEFGHJKLMNPQRSTUVWXYZ',
+      'abcdefghijkmnopqrstuvwxyz',
+      '23456789',
+      '#$%&*+-=?@',
+    ];
     const all = sets.join('');
     const chars = sets.map((s) => s[randomInt(s.length)]);
     while (chars.length < 16) chars.push(all[randomInt(all.length)]);

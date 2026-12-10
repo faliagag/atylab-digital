@@ -36,7 +36,10 @@ export class AuditService {
 
   private async write(tx: Tx, input: AuditEntryInput): Promise<void> {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(${AUDIT_LOCK_KEY})`;
-    const last = await tx.auditLog.findFirst({ orderBy: { sequence: 'desc' }, select: { hash: true } });
+    const last = await tx.auditLog.findFirst({
+      orderBy: { sequence: 'desc' },
+      select: { hash: true },
+    });
     const prevHash = last?.hash ?? GENESIS_HASH;
     const entry = {
       id: randomUUID(),
@@ -69,7 +72,12 @@ export class AuditService {
    * Verifica la integridad de toda la cadena. Detecta registros alterados, eliminados o insertados
    * fuera de la aplicación. Recorre por lotes para no cargar toda la tabla en memoria.
    */
-  async verifyChain(): Promise<{ valid: boolean; checked: number; firstInvalidSequence?: string; reason?: string }> {
+  async verifyChain(): Promise<{
+    valid: boolean;
+    checked: number;
+    firstInvalidSequence?: string;
+    reason?: string;
+  }> {
     let prevHash = GENESIS_HASH;
     let checked = 0;
     let cursor: bigint | undefined;
@@ -82,10 +90,20 @@ export class AuditService {
       if (batch.length === 0) break;
       for (const row of batch) {
         if (row.prevHash !== prevHash)
-          return { valid: false, checked, firstInvalidSequence: row.sequence.toString(), reason: 'Cadena interrumpida (registro faltante o reordenado)' };
+          return {
+            valid: false,
+            checked,
+            firstInvalidSequence: row.sequence.toString(),
+            reason: 'Cadena interrumpida (registro faltante o reordenado)',
+          };
         const expected = computeAuditHash(prevHash, { ...row, result: row.result });
         if (expected !== row.hash)
-          return { valid: false, checked, firstInvalidSequence: row.sequence.toString(), reason: 'Contenido alterado' };
+          return {
+            valid: false,
+            checked,
+            firstInvalidSequence: row.sequence.toString(),
+            reason: 'Contenido alterado',
+          };
         prevHash = row.hash;
         checked++;
       }

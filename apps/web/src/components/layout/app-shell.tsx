@@ -23,7 +23,11 @@ function Shell({ children }: { children: React.ReactNode }) {
       {mobileOpen && (
         <div className="fixed inset-0 z-40 flex md:hidden">
           <Sidebar collapsed={false} onToggle={() => setMobileOpen(false)} />
-          <button className="flex-1 bg-slate-900/40" aria-label="Cerrar menú" onClick={() => setMobileOpen(false)} />
+          <button
+            className="flex-1 bg-slate-900/40"
+            aria-label="Cerrar menú"
+            onClick={() => setMobileOpen(false)}
+          />
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
@@ -61,7 +65,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: React.ReactNode }) {
+export function PageHeader({
+  title,
+  description,
+  actions,
+}: {
+  title: string;
+  description?: string;
+  actions?: React.ReactNode;
+}) {
   return (
     <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div>
@@ -79,7 +91,9 @@ export function RequirePermission({ code, children }: { code: string; children: 
     return (
       <div className="rounded-lg border border-border bg-surface p-8 text-center">
         <p className="font-medium">Acceso no autorizado</p>
-        <p className="mt-1 text-sm text-muted">Su perfil no tiene el permiso requerido ({code}). Solicítelo al administrador.</p>
+        <p className="mt-1 text-sm text-muted">
+          Su perfil no tiene el permiso requerido ({code}). Solicítelo al administrador.
+        </p>
       </div>
     );
   return <>{children}</>;

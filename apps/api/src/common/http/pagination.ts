@@ -36,11 +36,18 @@ export interface Paginated<T> {
 }
 
 export function paginate<T>(data: T[], total: number, q: PageQueryDto): Paginated<T> {
-  return { data, meta: { page: q.page, pageSize: q.pageSize, total, totalPages: Math.ceil(total / q.pageSize) } };
+  return {
+    data,
+    meta: { page: q.page, pageSize: q.pageSize, total, totalPages: Math.ceil(total / q.pageSize) },
+  };
 }
 
 /** Traduce "campo:dir" a orderBy de Prisma, sólo para campos permitidos (evita ordenar por campos sensibles). */
-export function orderBy<T extends string>(sort: string | undefined, allowed: readonly T[], fallback: Record<string, 'asc' | 'desc'>) {
+export function orderBy<T extends string>(
+  sort: string | undefined,
+  allowed: readonly T[],
+  fallback: Record<string, 'asc' | 'desc'>,
+) {
   if (!sort) return fallback;
   const [field, dir] = sort.split(':') as [T, 'asc' | 'desc'];
   return allowed.includes(field) ? { [field]: dir } : fallback;

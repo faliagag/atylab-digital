@@ -11,7 +11,9 @@ export function Logo({ collapsed, className }: { collapsed?: boolean; className?
       {!collapsed && (
         <div className="leading-tight">
           <div className="text-sm font-bold tracking-wide text-white">ATYLAB</div>
-          <div className="text-[10px] font-medium uppercase tracking-[0.2em] text-white/70">Digital</div>
+          <div className="text-[10px] font-medium uppercase tracking-[0.2em] text-white/70">
+            Digital
+          </div>
         </div>
       )}
     </div>

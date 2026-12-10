@@ -11,16 +11,28 @@ import { PrismaClient } from '../generated/prisma/client';
 import { runSeed } from './seed';
 
 async function main() {
-  if (process.env.NODE_ENV === 'production') throw new Error('La semilla de demostración no puede ejecutarse en producción');
+  if (process.env.NODE_ENV === 'production')
+    throw new Error('La semilla de demostración no puede ejecutarse en producción');
   const password = process.env.DEMO_PASSWORD ?? 'Demo#Atylab2026';
-  const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
+  const prisma = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }),
+  });
   try {
     await runSeed(prisma);
     const lab = await prisma.organization.findFirstOrThrow({ where: { kind: 'LABORATORIO' } });
     const branch = await prisma.branch.findFirstOrThrow({ where: { organizationId: lab.id } });
-    let clientOrg = await prisma.organization.findFirst({ where: { kind: 'CLIENTE', legalName: 'Constructora Demostración SpA' } });
-    clientOrg ??= await prisma.organization.create({ data: { kind: 'CLIENTE', legalName: 'Constructora Demostración SpA', tradeName: 'Demo' } });
-    const hash = await argon2.hash(password, { type: argon2.argon2id, memoryCost: 65536, timeCost: 3, parallelism: 1 });
+    let clientOrg = await prisma.organization.findFirst({
+      where: { kind: 'CLIENTE', legalName: 'Constructora Demostración SpA' },
+    });
+    clientOrg ??= await prisma.organization.create({
+      data: { kind: 'CLIENTE', legalName: 'Constructora Demostración SpA', tradeName: 'Demo' },
+    });
+    const hash = await argon2.hash(password, {
+      type: argon2.argon2id,
+      memoryCost: 65536,
+      timeCost: 3,
+      parallelism: 1,
+    });
     for (const role of BASE_ROLES.filter((r) => r.key !== 'superadministrador')) {
       const email = `${role.key.replace(/_/g, '.')}@demo.atylab.local`;
       if (await prisma.user.findUnique({ where: { email } })) continue;

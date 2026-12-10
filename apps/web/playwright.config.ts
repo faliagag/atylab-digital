@@ -13,6 +13,8 @@ export default defineConfig({
     locale: 'es-CL',
     timezoneId: 'America/Santiago',
     screenshot: 'only-on-failure',
-    ...(process.env.E2E_CHROME_PATH ? { launchOptions: { executablePath: process.env.E2E_CHROME_PATH } } : {}),
+    ...(process.env.E2E_CHROME_PATH
+      ? { launchOptions: { executablePath: process.env.E2E_CHROME_PATH } }
+      : {}),
   },
 });

@@ -79,7 +79,13 @@ export class UsersService {
         q.roleId ? { roles: { some: { roleId: q.roleId } } } : {},
         q.branchId ? { branches: { some: { branchId: q.branchId } } } : {},
         q.q
-          ? { OR: [{ fullName: { contains: q.q, mode: 'insensitive' } }, { email: { contains: q.q, mode: 'insensitive' } }, { rut: { contains: q.q } }] }
+          ? {
+              OR: [
+                { fullName: { contains: q.q, mode: 'insensitive' } },
+                { email: { contains: q.q, mode: 'insensitive' } },
+                { rut: { contains: q.q } },
+              ],
+            }
           : {},
       ],
     };
@@ -87,7 +93,11 @@ export class UsersService {
       this.prisma.user.findMany({
         where,
         select: PUBLIC_USER_SELECT,
-        orderBy: orderBy(q.sort, ['fullName', 'email', 'createdAt', 'lastLoginAt', 'status'] as const, { fullName: 'asc' }),
+        orderBy: orderBy(
+          q.sort,
+          ['fullName', 'email', 'createdAt', 'lastLoginAt', 'status'] as const,
+          { fullName: 'asc' },
+        ),
         skip: (q.page - 1) * q.pageSize,
         take: q.pageSize,
       }),
@@ -97,7 +107,10 @@ export class UsersService {
   }
 
   async get(id: string, ctx: ActionContext) {
-    const user = await this.prisma.user.findFirst({ where: { AND: [{ id }, this.scopeWhere(ctx.actor, ctx.scope)] }, select: PUBLIC_USER_SELECT });
+    const user = await this.prisma.user.findFirst({
+      where: { AND: [{ id }, this.scopeWhere(ctx.actor, ctx.scope)] },
+      select: PUBLIC_USER_SELECT,
+    });
     if (!user) throw new NotFoundException('Usuario no encontrado');
     return present(user);
   }
@@ -109,23 +122,38 @@ export class UsersService {
    *  - Fuera del Superadministrador, no se puede asignar un rol con permisos que el actor no posee.
    *  - Roles externos (Cliente) sólo a usuarios CLIENTE, e internos sólo a usuarios INTERNO.
    */
-  private async assertAssignableRoles(actor: AuthUser, targetType: 'INTERNO' | 'CLIENTE', roleIds: string[], tx: Tx) {
+  private async assertAssignableRoles(
+    actor: AuthUser,
+    targetType: 'INTERNO' | 'CLIENTE',
+    roleIds: string[],
+    tx: Tx,
+  ) {
     if (roleIds.length === 0) return [];
     const roles = await tx.role.findMany({
       where: { id: { in: roleIds } },
       include: { permissions: { include: { permission: { select: { code: true } } } } },
     });
-    if (roles.length !== new Set(roleIds).size) throw new BusinessError('ROL_INEXISTENTE', 'Uno o más roles no existen');
+    if (roles.length !== new Set(roleIds).size)
+      throw new BusinessError('ROL_INEXISTENTE', 'Uno o más roles no existen');
     const actorIsSuper = actor.roleKeys.includes(SUPERADMIN);
     for (const role of roles) {
-      if (!role.active) throw new BusinessError('ROL_INACTIVO', `El rol ${role.name} está inactivo`);
+      if (!role.active)
+        throw new BusinessError('ROL_INACTIVO', `El rol ${role.name} está inactivo`);
       if (role.isExternal !== (targetType === 'CLIENTE'))
-        throw new BusinessError('ROL_INCOMPATIBLE', `El rol ${role.name} no es compatible con un usuario ${targetType.toLowerCase()}`);
-      if (role.key === SUPERADMIN && !actorIsSuper) throw new ForbiddenException('Sólo un Superadministrador puede asignar ese rol');
+        throw new BusinessError(
+          'ROL_INCOMPATIBLE',
+          `El rol ${role.name} no es compatible con un usuario ${targetType.toLowerCase()}`,
+        );
+      if (role.key === SUPERADMIN && !actorIsSuper)
+        throw new ForbiddenException('Sólo un Superadministrador puede asignar ese rol');
       if (!actorIsSuper) {
-        const missing = role.permissions.filter((p) => !hasPermission(actor.grants, p.permission.code as never, p.scope));
+        const missing = role.permissions.filter(
+          (p) => !hasPermission(actor.grants, p.permission.code as never, p.scope),
+        );
         if (missing.length)
-          throw new ForbiddenException(`No puede asignar el rol ${role.name}: otorga permisos que usted no posee`);
+          throw new ForbiddenException(
+            `No puede asignar el rol ${role.name}: otorga permisos que usted no posee`,
+          );
       }
     }
     return roles;
@@ -134,18 +162,42 @@ export class UsersService {
   private async assertBranches(branchIds: string[], tx: Tx) {
     if (!branchIds.length) return;
     const count = await tx.branch.count({ where: { id: { in: branchIds }, active: true } });
-    if (count !== new Set(branchIds).size) throw new BusinessError('SUCURSAL_INVALIDA', 'Una o más sucursales no existen o están inactivas');
+    if (count !== new Set(branchIds).size)
+      throw new BusinessError(
+        'SUCURSAL_INVALIDA',
+        'Una o más sucursales no existen o están inactivas',
+      );
   }
 
   private async assertCanManage(actor: AuthUser, targetId: string, tx: Tx) {
-    if (targetId === actor.id) throw new BusinessError('ACCION_SOBRE_SI_MISMO', 'No puede ejecutar esta acción sobre su propia cuenta', HttpStatus.FORBIDDEN);
-    const isSuper = await tx.userRole.count({ where: { userId: targetId, role: { key: SUPERADMIN } } });
-    if (isSuper && !actor.roleKeys.includes(SUPERADMIN)) throw new ForbiddenException('Sólo un Superadministrador puede administrar a otro Superadministrador');
+    if (targetId === actor.id)
+      throw new BusinessError(
+        'ACCION_SOBRE_SI_MISMO',
+        'No puede ejecutar esta acción sobre su propia cuenta',
+        HttpStatus.FORBIDDEN,
+      );
+    const isSuper = await tx.userRole.count({
+      where: { userId: targetId, role: { key: SUPERADMIN } },
+    });
+    if (isSuper && !actor.roleKeys.includes(SUPERADMIN))
+      throw new ForbiddenException(
+        'Sólo un Superadministrador puede administrar a otro Superadministrador',
+      );
   }
 
   private async assertKeepsOneSuperadmin(tx: Tx, excludingUserId: string) {
-    const remaining = await tx.user.count({ where: { id: { not: excludingUserId }, status: 'ACTIVO', roles: { some: { role: { key: SUPERADMIN } } } } });
-    if (remaining === 0) throw new BusinessError('ULTIMO_SUPERADMIN', 'Debe existir al menos un Superadministrador activo');
+    const remaining = await tx.user.count({
+      where: {
+        id: { not: excludingUserId },
+        status: 'ACTIVO',
+        roles: { some: { role: { key: SUPERADMIN } } },
+      },
+    });
+    if (remaining === 0)
+      throw new BusinessError(
+        'ULTIMO_SUPERADMIN',
+        'Debe existir al menos un Superadministrador activo',
+      );
   }
 
   async create(dto: CreateUserDto, ctx: ActionContext) {
@@ -156,9 +208,17 @@ export class UsersService {
     const created = await this.prisma.$transaction(async (tx) => {
       let organizationId: string;
       if (type === 'CLIENTE') {
-        if (!dto.organizationId) throw new BusinessError('ORGANIZACION_REQUERIDA', 'Debe indicar la organización del cliente');
+        if (!dto.organizationId)
+          throw new BusinessError(
+            'ORGANIZACION_REQUERIDA',
+            'Debe indicar la organización del cliente',
+          );
         const org = await tx.organization.findUnique({ where: { id: dto.organizationId } });
-        if (!org || org.kind !== 'CLIENTE') throw new BusinessError('ORGANIZACION_INVALIDA', 'La organización indicada no corresponde a un cliente');
+        if (!org || org.kind !== 'CLIENTE')
+          throw new BusinessError(
+            'ORGANIZACION_INVALIDA',
+            'La organización indicada no corresponde a un cliente',
+          );
         organizationId = org.id;
       } else {
         organizationId = ctx.actor.organizationId;
@@ -177,13 +237,27 @@ export class UsersService {
           passwordHash,
           mustChangePassword: true,
           createdById: ctx.actor.id,
-          roles: { create: [...new Set(dto.roleIds)].map((roleId) => ({ roleId, assignedById: ctx.actor.id })) },
+          roles: {
+            create: [...new Set(dto.roleIds)].map((roleId) => ({
+              roleId,
+              assignedById: ctx.actor.id,
+            })),
+          },
           branches: { create: [...new Set(dto.branchIds ?? [])].map((branchId) => ({ branchId })) },
         },
         select: PUBLIC_USER_SELECT,
       });
       await this.audit.record(
-        { userId: ctx.actor.id, ip: ctx.ip, module: 'usuarios', action: 'crear', entity: 'User', entityId: user.id, after: present(user), correlationId: ctx.correlationId },
+        {
+          userId: ctx.actor.id,
+          ip: ctx.ip,
+          module: 'usuarios',
+          action: 'crear',
+          entity: 'User',
+          entityId: user.id,
+          after: present(user),
+          correlationId: ctx.correlationId,
+        },
         tx,
       );
       return user;
@@ -194,18 +268,36 @@ export class UsersService {
 
   async update(id: string, dto: UpdateUserDto, ctx: ActionContext) {
     return this.prisma.$transaction(async (tx) => {
-      const before = await tx.user.findFirst({ where: { AND: [{ id }, this.scopeWhere(ctx.actor, ctx.scope)] }, select: PUBLIC_USER_SELECT });
+      const before = await tx.user.findFirst({
+        where: { AND: [{ id }, this.scopeWhere(ctx.actor, ctx.scope)] },
+        select: PUBLIC_USER_SELECT,
+      });
       if (!before) throw new NotFoundException('Usuario no encontrado');
       if (id !== ctx.actor.id) await this.assertCanManage(ctx.actor, id, tx);
       const { version, ...changes } = dto;
       const res = await tx.user.updateMany({
         where: { id, version },
-        data: { ...changes, rut: changes.rut === undefined ? undefined : changes.rut ? normalizeRut(changes.rut) : null, version: { increment: 1 } },
+        data: {
+          ...changes,
+          rut:
+            changes.rut === undefined ? undefined : changes.rut ? normalizeRut(changes.rut) : null,
+          version: { increment: 1 },
+        },
       });
       if (res.count !== 1) throw new ConcurrencyError();
       const after = await tx.user.findUniqueOrThrow({ where: { id }, select: PUBLIC_USER_SELECT });
       await this.audit.record(
-        { userId: ctx.actor.id, ip: ctx.ip, module: 'usuarios', action: 'editar', entity: 'User', entityId: id, before: present(before), after: present(after), correlationId: ctx.correlationId },
+        {
+          userId: ctx.actor.id,
+          ip: ctx.ip,
+          module: 'usuarios',
+          action: 'editar',
+          entity: 'User',
+          entityId: id,
+          before: present(before),
+          after: present(after),
+          correlationId: ctx.correlationId,
+        },
         tx,
       );
       return present(after);
@@ -221,18 +313,32 @@ export class UsersService {
       const removing = target.roles.filter((r) => !roleIds.includes(r.role.id));
       for (const r of removing) {
         if (r.role.key === SUPERADMIN) {
-          if (!ctx.actor.roleKeys.includes(SUPERADMIN)) throw new ForbiddenException('Sólo un Superadministrador puede quitar ese rol');
+          if (!ctx.actor.roleKeys.includes(SUPERADMIN))
+            throw new ForbiddenException('Sólo un Superadministrador puede quitar ese rol');
           await this.assertKeepsOneSuperadmin(tx, id);
         }
       }
       await tx.userRole.deleteMany({ where: { userId: id, roleId: { notIn: roleIds } } });
       const existing = new Set(target.roles.map((r) => r.role.id));
       const toAdd = [...new Set(roleIds)].filter((r) => !existing.has(r));
-      if (toAdd.length) await tx.userRole.createMany({ data: toAdd.map((roleId) => ({ userId: id, roleId, assignedById: ctx.actor.id })) });
+      if (toAdd.length)
+        await tx.userRole.createMany({
+          data: toAdd.map((roleId) => ({ userId: id, roleId, assignedById: ctx.actor.id })),
+        });
       await tx.user.update({ where: { id }, data: { version: { increment: 1 } } });
       const after = await tx.user.findUniqueOrThrow({ where: { id }, select: PUBLIC_USER_SELECT });
       await this.audit.record(
-        { userId: ctx.actor.id, ip: ctx.ip, module: 'usuarios', action: 'asignar_roles', entity: 'User', entityId: id, before: { roles: present(target).roles }, after: { roles: present(after).roles }, correlationId: ctx.correlationId },
+        {
+          userId: ctx.actor.id,
+          ip: ctx.ip,
+          module: 'usuarios',
+          action: 'asignar_roles',
+          entity: 'User',
+          entityId: id,
+          before: { roles: present(target).roles },
+          after: { roles: present(after).roles },
+          correlationId: ctx.correlationId,
+        },
         tx,
       );
       return present(after);
@@ -246,11 +352,24 @@ export class UsersService {
       await this.assertCanManage(ctx.actor, id, tx);
       await this.assertBranches(branchIds, tx);
       await tx.userBranch.deleteMany({ where: { userId: id } });
-      if (branchIds.length) await tx.userBranch.createMany({ data: [...new Set(branchIds)].map((branchId) => ({ userId: id, branchId })) });
+      if (branchIds.length)
+        await tx.userBranch.createMany({
+          data: [...new Set(branchIds)].map((branchId) => ({ userId: id, branchId })),
+        });
       await tx.user.update({ where: { id }, data: { version: { increment: 1 } } });
       const after = await tx.user.findUniqueOrThrow({ where: { id }, select: PUBLIC_USER_SELECT });
       await this.audit.record(
-        { userId: ctx.actor.id, ip: ctx.ip, module: 'usuarios', action: 'asignar_sucursales', entity: 'User', entityId: id, before: { branches: present(target).branches }, after: { branches: present(after).branches }, correlationId: ctx.correlationId },
+        {
+          userId: ctx.actor.id,
+          ip: ctx.ip,
+          module: 'usuarios',
+          action: 'asignar_sucursales',
+          entity: 'User',
+          entityId: id,
+          before: { branches: present(target).branches },
+          after: { branches: present(after).branches },
+          correlationId: ctx.correlationId,
+        },
         tx,
       );
       return present(after);
@@ -258,7 +377,12 @@ export class UsersService {
   }
 
   /** Cambios de estado: activar, desactivar, bloquear, desbloquear. Siempre con motivo. */
-  async changeStatus(id: string, action: 'activar' | 'desactivar' | 'bloquear' | 'desbloquear', reason: string, ctx: ActionContext) {
+  async changeStatus(
+    id: string,
+    action: 'activar' | 'desactivar' | 'bloquear' | 'desbloquear',
+    reason: string,
+    ctx: ActionContext,
+  ) {
     const result = await this.prisma.$transaction(async (tx) => {
       const before = await tx.user.findUnique({ where: { id }, select: PUBLIC_USER_SELECT });
       if (!before) throw new NotFoundException('Usuario no encontrado');
@@ -266,37 +390,67 @@ export class UsersService {
       let data: Prisma.UserUpdateInput;
       switch (action) {
         case 'activar':
-          if (before.status !== 'INACTIVO') throw new BusinessError('ESTADO_INVALIDO', 'Sólo se puede activar un usuario inactivo');
+          if (before.status !== 'INACTIVO')
+            throw new BusinessError('ESTADO_INVALIDO', 'Sólo se puede activar un usuario inactivo');
           data = { status: 'ACTIVO' };
           break;
         case 'desactivar':
-          if (before.status === 'INACTIVO') throw new BusinessError('ESTADO_INVALIDO', 'El usuario ya está inactivo');
+          if (before.status === 'INACTIVO')
+            throw new BusinessError('ESTADO_INVALIDO', 'El usuario ya está inactivo');
           await this.assertKeepsOneSuperadmin(tx, id).catch((e) => {
             if (before.roles.some((r) => r.role.key === SUPERADMIN)) throw e;
           });
           data = { status: 'INACTIVO' };
           break;
         case 'bloquear':
-          if (before.status === 'BLOQUEADO') throw new BusinessError('ESTADO_INVALIDO', 'El usuario ya está bloqueado');
+          if (before.status === 'BLOQUEADO')
+            throw new BusinessError('ESTADO_INVALIDO', 'El usuario ya está bloqueado');
           await this.assertKeepsOneSuperadmin(tx, id).catch((e) => {
             if (before.roles.some((r) => r.role.key === SUPERADMIN)) throw e;
           });
           data = { status: 'BLOQUEADO', blockedReason: reason };
           break;
         case 'desbloquear':
-          if (before.status !== 'BLOQUEADO' && !(before.lockedUntil && before.lockedUntil > new Date()))
+          if (
+            before.status !== 'BLOQUEADO' &&
+            !(before.lockedUntil && before.lockedUntil > new Date())
+          )
             throw new BusinessError('ESTADO_INVALIDO', 'El usuario no está bloqueado');
-          data = { status: before.status === 'BLOQUEADO' ? 'ACTIVO' : before.status, blockedReason: null, lockedUntil: null, failedLoginCount: 0 };
+          data = {
+            status: before.status === 'BLOQUEADO' ? 'ACTIVO' : before.status,
+            blockedReason: null,
+            lockedUntil: null,
+            failedLoginCount: 0,
+          };
           break;
       }
-      const after = await tx.user.update({ where: { id }, data: { ...data, version: { increment: 1 } }, select: PUBLIC_USER_SELECT });
+      const after = await tx.user.update({
+        where: { id },
+        data: { ...data, version: { increment: 1 } },
+        select: PUBLIC_USER_SELECT,
+      });
       await this.audit.record(
-        { userId: ctx.actor.id, ip: ctx.ip, module: 'usuarios', action, entity: 'User', entityId: id, before: { status: before.status }, after: { status: after.status }, reason, correlationId: ctx.correlationId },
+        {
+          userId: ctx.actor.id,
+          ip: ctx.ip,
+          module: 'usuarios',
+          action,
+          entity: 'User',
+          entityId: id,
+          before: { status: before.status },
+          after: { status: after.status },
+          reason,
+          correlationId: ctx.correlationId,
+        },
         tx,
       );
       return present(after);
     });
-    if (action === 'desactivar' || action === 'bloquear') await this.sessions.revokeAllForUser(id, `Usuario ${action === 'bloquear' ? 'bloqueado' : 'desactivado'}`);
+    if (action === 'desactivar' || action === 'bloquear')
+      await this.sessions.revokeAllForUser(
+        id,
+        `Usuario ${action === 'bloquear' ? 'bloqueado' : 'desactivado'}`,
+      );
     return result;
   }
 
@@ -304,10 +458,32 @@ export class UsersService {
     const temporaryPassword = this.passwords.generateTemporary();
     const hash = await this.passwords.hash(temporaryPassword);
     await this.prisma.$transaction(async (tx) => {
-      if (!(await tx.user.findUnique({ where: { id } }))) throw new NotFoundException('Usuario no encontrado');
+      if (!(await tx.user.findUnique({ where: { id } })))
+        throw new NotFoundException('Usuario no encontrado');
       await this.assertCanManage(ctx.actor, id, tx);
-      await tx.user.update({ where: { id }, data: { passwordHash: hash, mustChangePassword: true, failedLoginCount: 0, lockedUntil: null, version: { increment: 1 } } });
-      await this.audit.record({ userId: ctx.actor.id, ip: ctx.ip, module: 'usuarios', action: 'restablecer_clave', entity: 'User', entityId: id, reason, correlationId: ctx.correlationId }, tx);
+      await tx.user.update({
+        where: { id },
+        data: {
+          passwordHash: hash,
+          mustChangePassword: true,
+          failedLoginCount: 0,
+          lockedUntil: null,
+          version: { increment: 1 },
+        },
+      });
+      await this.audit.record(
+        {
+          userId: ctx.actor.id,
+          ip: ctx.ip,
+          module: 'usuarios',
+          action: 'restablecer_clave',
+          entity: 'User',
+          entityId: id,
+          reason,
+          correlationId: ctx.correlationId,
+        },
+        tx,
+      );
     });
     await this.sessions.revokeAllForUser(id, 'Contraseña restablecida por administrador');
     return { temporaryPassword };
@@ -319,9 +495,29 @@ export class UsersService {
       if (!u) throw new NotFoundException('Usuario no encontrado');
       if (!u.mfaEnabled) throw new BusinessError('MFA_INACTIVO', 'El usuario no tiene MFA activo');
       await this.assertCanManage(ctx.actor, id, tx);
-      await tx.user.update({ where: { id }, data: { mfaEnabled: false, mfaSecretEnc: null, mfaPendingSecretEnc: null, version: { increment: 1 } } });
+      await tx.user.update({
+        where: { id },
+        data: {
+          mfaEnabled: false,
+          mfaSecretEnc: null,
+          mfaPendingSecretEnc: null,
+          version: { increment: 1 },
+        },
+      });
       await tx.mfaRecoveryCode.deleteMany({ where: { userId: id } });
-      await this.audit.record({ userId: ctx.actor.id, ip: ctx.ip, module: 'usuarios', action: 'restablecer_mfa', entity: 'User', entityId: id, reason, correlationId: ctx.correlationId }, tx);
+      await this.audit.record(
+        {
+          userId: ctx.actor.id,
+          ip: ctx.ip,
+          module: 'usuarios',
+          action: 'restablecer_mfa',
+          entity: 'User',
+          entityId: id,
+          reason,
+          correlationId: ctx.correlationId,
+        },
+        tx,
+      );
     });
     await this.sessions.revokeAllForUser(id, 'MFA restablecido por administrador');
     return { ok: true };
@@ -330,24 +526,59 @@ export class UsersService {
   async activity(id: string, ctx: ActionContext) {
     await this.get(id, ctx);
     const [loginEvents, actions, sessions] = await Promise.all([
-      this.prisma.loginEvent.findMany({ where: { userId: id }, orderBy: { createdAt: 'desc' }, take: 50 }),
+      this.prisma.loginEvent.findMany({
+        where: { userId: id },
+        orderBy: { createdAt: 'desc' },
+        take: 50,
+      }),
       this.prisma.auditLog.findMany({
         where: { OR: [{ userId: id }, { entity: 'User', entityId: id }] },
         orderBy: { occurredAt: 'desc' },
         take: 50,
-        select: { id: true, sequence: true, occurredAt: true, module: true, action: true, entity: true, entityId: true, result: true, reason: true, userId: true, ip: true },
+        select: {
+          id: true,
+          sequence: true,
+          occurredAt: true,
+          module: true,
+          action: true,
+          entity: true,
+          entityId: true,
+          result: true,
+          reason: true,
+          userId: true,
+          ip: true,
+        },
       }),
       this.sessions.listActive(id),
     ]);
-    return { loginEvents, actions: actions.map((a) => ({ ...a, sequence: a.sequence.toString() })), sessions };
+    return {
+      loginEvents,
+      actions: actions.map((a) => ({ ...a, sequence: a.sequence.toString() })),
+      sessions,
+    };
   }
 
   async revokeSessions(id: string, reason: string, ctx: ActionContext) {
     await this.prisma.$transaction(async (tx) => {
       await this.assertCanManage(ctx.actor, id, tx);
-      await this.audit.record({ userId: ctx.actor.id, ip: ctx.ip, module: 'usuarios', action: 'cerrar_sesiones', entity: 'User', entityId: id, reason, correlationId: ctx.correlationId }, tx);
+      await this.audit.record(
+        {
+          userId: ctx.actor.id,
+          ip: ctx.ip,
+          module: 'usuarios',
+          action: 'cerrar_sesiones',
+          entity: 'User',
+          entityId: id,
+          reason,
+          correlationId: ctx.correlationId,
+        },
+        tx,
+      );
     });
-    const r = await this.sessions.revokeAllForUser(id, `Cerradas por administrador: ${reason}`.slice(0, 200));
+    const r = await this.sessions.revokeAllForUser(
+      id,
+      `Cerradas por administrador: ${reason}`.slice(0, 200),
+    );
     return { revoked: r.count };
   }
 }

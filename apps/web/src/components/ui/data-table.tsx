@@ -1,6 +1,12 @@
 'use client';
 import * as React from 'react';
-import { flexRender, getCoreRowModel, useReactTable, type ColumnDef, type SortingState } from '@tanstack/react-table';
+import {
+  flexRender,
+  getCoreRowModel,
+  useReactTable,
+  type ColumnDef,
+  type SortingState,
+} from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown } from 'lucide-react';
 import { Button } from './button';
 import { Skeleton, EmptyState } from './misc';
@@ -22,7 +28,20 @@ export interface DataTableProps<T> {
   emptyDescription?: string;
 }
 
-export function DataTable<T>({ columns, data, loading, page = 1, pageSize = 20, total, onPageChange, sorting, onSortingChange, onRowClick, emptyTitle = 'Sin registros', emptyDescription }: DataTableProps<T>) {
+export function DataTable<T>({
+  columns,
+  data,
+  loading,
+  page = 1,
+  pageSize = 20,
+  total,
+  onPageChange,
+  sorting,
+  onSortingChange,
+  onRowClick,
+  emptyTitle = 'Sin registros',
+  emptyDescription,
+}: DataTableProps<T>) {
   const table = useReactTable({
     data,
     columns,
@@ -50,9 +69,18 @@ export function DataTable<T>({ columns, data, loading, page = 1, pageSize = 20, 
                   return (
                     <th key={h.id} className="whitespace-nowrap px-4 py-2.5 font-semibold">
                       {h.isPlaceholder ? null : canSort ? (
-                        <button className="inline-flex cursor-pointer items-center gap-1 uppercase" onClick={h.column.getToggleSortingHandler()}>
+                        <button
+                          className="inline-flex cursor-pointer items-center gap-1 uppercase"
+                          onClick={h.column.getToggleSortingHandler()}
+                        >
                           {flexRender(h.column.columnDef.header, h.getContext())}
-                          {dir === 'asc' ? <ArrowUp className="size-3" /> : dir === 'desc' ? <ArrowDown className="size-3" /> : <ChevronsUpDown className="size-3 opacity-40" />}
+                          {dir === 'asc' ? (
+                            <ArrowUp className="size-3" />
+                          ) : dir === 'desc' ? (
+                            <ArrowDown className="size-3" />
+                          ) : (
+                            <ChevronsUpDown className="size-3 opacity-40" />
+                          )}
                         </button>
                       ) : (
                         flexRender(h.column.columnDef.header, h.getContext())
@@ -76,7 +104,11 @@ export function DataTable<T>({ columns, data, loading, page = 1, pageSize = 20, 
               ))}
             {!loading &&
               table.getRowModel().rows.map((row) => (
-                <tr key={row.id} className={cn('hover:bg-slate-50', onRowClick && 'cursor-pointer')} onClick={() => onRowClick?.(row.original)}>
+                <tr
+                  key={row.id}
+                  className={cn('hover:bg-slate-50', onRowClick && 'cursor-pointer')}
+                  onClick={() => onRowClick?.(row.original)}
+                >
                   {row.getVisibleCells().map((cell) => (
                     <td key={cell.id} className="px-4 py-2.5 align-middle">
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -86,7 +118,9 @@ export function DataTable<T>({ columns, data, loading, page = 1, pageSize = 20, 
               ))}
           </tbody>
         </table>
-        {!loading && data.length === 0 && <EmptyState title={emptyTitle} description={emptyDescription} />}
+        {!loading && data.length === 0 && (
+          <EmptyState title={emptyTitle} description={emptyDescription} />
+        )}
       </div>
       {total !== undefined && onPageChange && (
         <div className="flex items-center justify-between border-t border-border px-4 py-2 text-sm text-muted">
@@ -94,10 +128,22 @@ export function DataTable<T>({ columns, data, loading, page = 1, pageSize = 20, 
             {total} registro{total === 1 ? '' : 's'} · página {page} de {totalPages}
           </span>
           <div className="flex gap-1">
-            <Button variant="outline" size="icon" disabled={page <= 1} onClick={() => onPageChange(page - 1)} aria-label="Página anterior">
+            <Button
+              variant="outline"
+              size="icon"
+              disabled={page <= 1}
+              onClick={() => onPageChange(page - 1)}
+              aria-label="Página anterior"
+            >
               <ChevronLeft />
             </Button>
-            <Button variant="outline" size="icon" disabled={page >= totalPages} onClick={() => onPageChange(page + 1)} aria-label="Página siguiente">
+            <Button
+              variant="outline"
+              size="icon"
+              disabled={page >= totalPages}
+              onClick={() => onPageChange(page + 1)}
+              aria-label="Página siguiente"
+            >
               <ChevronRight />
             </Button>
           </div>

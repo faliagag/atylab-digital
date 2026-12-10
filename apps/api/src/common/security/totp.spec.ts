@@ -29,7 +29,9 @@ describe('TOTP (RFC 6238 / RFC 4226)', () => {
 
 describe('Criptografía', () => {
   it('SHA-256 conocido', () => {
-    expect(sha256Hex('abc')).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+    expect(sha256Hex('abc')).toBe(
+      'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+    );
   });
   it('AES-GCM cifra, descifra y detecta manipulación', () => {
     const key = randomBytes(32);

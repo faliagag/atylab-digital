@@ -20,7 +20,8 @@ export class CsrfGuard implements CanActivate {
     if (!usesCookies) return true;
     const cookie = req.cookies?.[CSRF_COOKIE];
     const header = req.header(CSRF_HEADER);
-    if (!cookie || !header || !safeEqual(cookie, header)) throw new ForbiddenException('Token CSRF inválido o ausente');
+    if (!cookie || !header || !safeEqual(cookie, header))
+      throw new ForbiddenException('Token CSRF inválido o ausente');
     return true;
   }
 }

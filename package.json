@@ -3,7 +3,9 @@
   "private": true,
   "description": "ATYLAB DIGITAL — Plataforma LIMS, administrativa y de gestión de calidad ISO/IEC 17025",
   "packageManager": "pnpm@10.28.0",
-  "engines": { "node": ">=22.0.0" },
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",

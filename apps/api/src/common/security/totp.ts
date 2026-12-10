@@ -63,7 +63,12 @@ export function totp(secretBase32: string, timeMs = Date.now(), step = 30): stri
 }
 
 /** Verifica con ventana de ±1 período para tolerar desfase de reloj. */
-export function verifyTotp(secretBase32: string, code: string, timeMs = Date.now(), window = 1): boolean {
+export function verifyTotp(
+  secretBase32: string,
+  code: string,
+  timeMs = Date.now(),
+  window = 1,
+): boolean {
   if (!/^\d{6}$/.test(code)) return false;
   const key = base32Decode(secretBase32);
   const counter = Math.floor(timeMs / 1000 / 30);

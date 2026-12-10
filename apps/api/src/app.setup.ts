@@ -15,21 +15,34 @@ export function setupApp(app: INestApplication) {
   app.use(cookieParser());
   express.useBodyParser('json', { limit: '1mb' });
   app.setGlobalPrefix('api/v1');
-  app.enableCors({ origin: env.webOrigins, credentials: true, exposedHeaders: ['x-correlation-id'] });
+  app.enableCors({
+    origin: env.webOrigins,
+    credentials: true,
+    exposedHeaders: ['x-correlation-id'],
+  });
   app.useGlobalPipes(
-    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true, stopAtFirstError: false }),
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+      stopAtFirstError: false,
+    }),
   );
   app.enableShutdownHooks();
 
   if (env.nodeEnv !== 'production' || process.env.SWAGGER_ENABLED === 'true') {
     const config = new DocumentBuilder()
       .setTitle('ATYLAB DIGITAL — API')
-      .setDescription('API REST de la plataforma LIMS, administrativa y de calidad ISO/IEC 17025 de ATYLAB. Versión v1.')
+      .setDescription(
+        'API REST de la plataforma LIMS, administrativa y de calidad ISO/IEC 17025 de ATYLAB. Versión v1.',
+      )
       .setVersion('1.0.0')
       .addCookieAuth('atylab_at')
       .addBearerAuth()
       .build();
-    SwaggerModule.setup('api/docs', app, () => SwaggerModule.createDocument(app, config), { jsonDocumentUrl: 'api/docs/openapi.json' });
+    SwaggerModule.setup('api/docs', app, () => SwaggerModule.createDocument(app, config), {
+      jsonDocumentUrl: 'api/docs/openapi.json',
+    });
   }
   return env;
 }

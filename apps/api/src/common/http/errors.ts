@@ -2,7 +2,12 @@ import { HttpException, HttpStatus } from '@nestjs/common';
 
 /** Error de negocio con código estable consumible por el frontend. */
 export class BusinessError extends HttpException {
-  constructor(code: string, message: string, status: HttpStatus = HttpStatus.UNPROCESSABLE_ENTITY, details?: unknown) {
+  constructor(
+    code: string,
+    message: string,
+    status: HttpStatus = HttpStatus.UNPROCESSABLE_ENTITY,
+    details?: unknown,
+  ) {
     super({ code, message, details }, status);
   }
 }

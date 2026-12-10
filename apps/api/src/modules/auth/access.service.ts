@@ -32,7 +32,9 @@ export class AccessService {
       this.prisma.userBranch.findMany({ where: { userId }, select: { branchId: true } }),
     ]);
     const grants = mergeGrants(
-      roles.flatMap((r) => r.role.permissions.map((p) => ({ code: p.permission.code, scope: p.scope as Scope }))),
+      roles.flatMap((r) =>
+        r.role.permissions.map((p) => ({ code: p.permission.code, scope: p.scope as Scope })),
+      ),
     );
     return {
       roleKeys: roles.map((r) => r.role.key),

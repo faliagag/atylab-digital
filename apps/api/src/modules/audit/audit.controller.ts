@@ -16,8 +16,14 @@ class AuditQueryDto extends PageQueryDto {
   @IsOptional()
   @IsIn(['EXITO', 'FALLIDO', 'DENEGADO'])
   result?: 'EXITO' | 'FALLIDO' | 'DENEGADO';
-  @ApiPropertyOptional({ description: 'Desde (ISO 8601)' }) @IsOptional() @IsDateString() from?: string;
-  @ApiPropertyOptional({ description: 'Hasta (ISO 8601)' }) @IsOptional() @IsDateString() to?: string;
+  @ApiPropertyOptional({ description: 'Desde (ISO 8601)' })
+  @IsOptional()
+  @IsDateString()
+  from?: string;
+  @ApiPropertyOptional({ description: 'Hasta (ISO 8601)' })
+  @IsOptional()
+  @IsDateString()
+  to?: string;
 }
 
 class LoginEventQueryDto extends PageQueryDto {
@@ -52,20 +58,32 @@ export class AuditController {
       result: q.result,
       occurredAt: dateRange(q.from, q.to),
       ...(q.q
-        ? { OR: [{ action: { contains: q.q, mode: 'insensitive' } }, { reason: { contains: q.q, mode: 'insensitive' } }, { entityId: q.q }] }
+        ? {
+            OR: [
+              { action: { contains: q.q, mode: 'insensitive' } },
+              { reason: { contains: q.q, mode: 'insensitive' } },
+              { entityId: q.q },
+            ],
+          }
         : {}),
     };
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.auditLog.findMany({
         where,
-        orderBy: orderBy(q.sort, ['occurredAt', 'module', 'action', 'entity'] as const, { occurredAt: 'desc' }),
+        orderBy: orderBy(q.sort, ['occurredAt', 'module', 'action', 'entity'] as const, {
+          occurredAt: 'desc',
+        }),
         skip: (q.page - 1) * q.pageSize,
         take: q.pageSize,
         include: { user: { select: { id: true, fullName: true, email: true } } },
       }),
       this.prisma.auditLog.count({ where }),
     ]);
-    return paginate(rows.map((r) => ({ ...r, sequence: r.sequence.toString() })), total, q);
+    return paginate(
+      rows.map((r) => ({ ...r, sequence: r.sequence.toString() })),
+      total,
+      q,
+    );
   }
 
   @Get('audit-logs/verify')

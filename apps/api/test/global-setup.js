@@ -8,9 +8,13 @@ const { Client } = require('pg');
 require('dotenv').config({ path: path.join(__dirname, '../.env') });
 
 module.exports = async function setup() {
-  const url = new URL(process.env.TEST_DATABASE_MIGRATION_URL ?? 'postgresql://atylab_owner:dev_owner_local@localhost:5432/atylab_test');
+  const url = new URL(
+    process.env.TEST_DATABASE_MIGRATION_URL ??
+      'postgresql://atylab_owner:dev_owner_local@localhost:5432/atylab_test',
+  );
   const dbName = url.pathname.slice(1);
-  if (!/_test$/.test(dbName)) throw new Error('Las pruebas sólo pueden ejecutarse contra una base *_test');
+  if (!/_test$/.test(dbName))
+    throw new Error('Las pruebas sólo pueden ejecutarse contra una base *_test');
 
   const admin = new URL(url);
   admin.pathname = '/postgres';
@@ -22,7 +26,12 @@ module.exports = async function setup() {
 
   const db = new Client({ connectionString: url.toString() });
   await db.connect();
-  await db.query(require('node:fs').readFileSync(path.join(__dirname, '../../../infrastructure/docker/postgres/02-grants.sql.tpl'), 'utf8'));
+  await db.query(
+    require('node:fs').readFileSync(
+      path.join(__dirname, '../../../infrastructure/docker/postgres/02-grants.sql.tpl'),
+      'utf8',
+    ),
+  );
   await db.end();
 
   execSync('npx prisma migrate deploy', {

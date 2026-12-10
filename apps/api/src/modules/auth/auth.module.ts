@@ -13,7 +13,15 @@ import { SessionService } from './session.service';
 @Module({
   imports: [JwtModule.register({ signOptions: { algorithm: 'HS256', issuer: 'atylab-digital' } })],
   controllers: [AuthController],
-  providers: [AuthService, AccessService, PasswordService, SessionService, AuthGuard, CsrfGuard, PermissionsGuard],
+  providers: [
+    AuthService,
+    AccessService,
+    PasswordService,
+    SessionService,
+    AuthGuard,
+    CsrfGuard,
+    PermissionsGuard,
+  ],
   exports: [AccessService, PasswordService, SessionService, AuthGuard, CsrfGuard, PermissionsGuard],
 })
 export class AuthModule {}

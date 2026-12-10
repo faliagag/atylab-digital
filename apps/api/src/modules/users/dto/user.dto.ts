@@ -1,13 +1,34 @@
 import { ApiProperty, ApiPropertyOptional, PartialType, PickType } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsEmail, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, MaxLength, Min, MinLength, Validate, ValidatorConstraint, ValidatorConstraintInterface } from 'class-validator';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsEmail,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  MaxLength,
+  Min,
+  MinLength,
+  Validate,
+  ValidatorConstraint,
+  ValidatorConstraintInterface,
+} from 'class-validator';
 import { isValidRut } from '@atylab/validation';
 import { PageQueryDto } from '../../../common/http/pagination';
 
 @ValidatorConstraint({ name: 'rut' })
 export class RutConstraint implements ValidatorConstraintInterface {
   validate(value: unknown) {
-    return value === undefined || value === null || value === '' || (typeof value === 'string' && isValidRut(value));
+    return (
+      value === undefined ||
+      value === null ||
+      value === '' ||
+      (typeof value === 'string' && isValidRut(value))
+    );
   }
   defaultMessage() {
     return 'RUT inválido';
@@ -71,7 +92,9 @@ export class CreateUserDto {
   branchIds?: string[];
 }
 
-export class UpdateUserDto extends PartialType(PickType(CreateUserDto, ['fullName', 'rut', 'phone', 'position'] as const)) {
+export class UpdateUserDto extends PartialType(
+  PickType(CreateUserDto, ['fullName', 'rut', 'phone', 'position'] as const),
+) {
   @ApiProperty({ description: 'Versión del registro (control de concurrencia optimista)' })
   @IsInt()
   @Min(1)

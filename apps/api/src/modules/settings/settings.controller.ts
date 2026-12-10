@@ -8,7 +8,13 @@ import { PrismaService } from '../../common/prisma/prisma.service';
 import { ConcurrencyError } from '../../common/http/errors';
 import { clientIp, type AppRequest } from '../../common/http/request-context';
 import { AuditService } from '../audit/audit.service';
-import { AllowClientUsers, AllowPasswordChangePending, Public, Req, RequirePermission } from '../auth/decorators';
+import {
+  AllowClientUsers,
+  AllowPasswordChangePending,
+  Public,
+  Req,
+  RequirePermission,
+} from '../auth/decorators';
 
 const hex = z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Color hexadecimal #RRGGBB');
 
@@ -69,7 +75,10 @@ export class SettingsController {
   @RequirePermission('configuracion:ver')
   @ApiOperation({ summary: 'Listar parámetros de configuración' })
   list() {
-    return this.prisma.systemSetting.findMany({ orderBy: { key: 'asc' }, include: { updatedBy: { select: { fullName: true } } } });
+    return this.prisma.systemSetting.findMany({
+      orderBy: { key: 'asc' },
+      include: { updatedBy: { select: { fullName: true } } },
+    });
   }
 
   @Put(':key')
@@ -79,20 +88,42 @@ export class SettingsController {
     const schema = SETTINGS_SCHEMAS[key as keyof typeof SETTINGS_SCHEMAS];
     if (!schema) throw new BadRequestException('Parámetro de configuración desconocido');
     const parsed = schema.safeParse(dto.value);
-    if (!parsed.success) throw new BadRequestException(parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`));
+    if (!parsed.success)
+      throw new BadRequestException(
+        parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`),
+      );
     return this.prisma.$transaction(async (tx) => {
       const before = await tx.systemSetting.findUnique({ where: { key } });
       if (before) {
         const r = await tx.systemSetting.updateMany({
           where: { key, version: dto.version },
-          data: { value: parsed.data as Prisma.InputJsonValue, version: { increment: 1 }, updatedById: req.user!.id },
+          data: {
+            value: parsed.data as Prisma.InputJsonValue,
+            version: { increment: 1 },
+            updatedById: req.user!.id,
+          },
         });
         if (r.count !== 1) throw new ConcurrencyError();
       } else {
-        await tx.systemSetting.create({ data: { key, value: parsed.data as Prisma.InputJsonValue, updatedById: req.user!.id } });
+        await tx.systemSetting.create({
+          data: { key, value: parsed.data as Prisma.InputJsonValue, updatedById: req.user!.id },
+        });
       }
       const after = await tx.systemSetting.findUniqueOrThrow({ where: { key } });
-      await this.audit.record({ userId: req.user!.id, ip: clientIp(req), module: 'configuracion', action: 'editar_parametro', entity: 'SystemSetting', entityId: key, before: before?.value, after: after.value, correlationId: req.correlationId }, tx);
+      await this.audit.record(
+        {
+          userId: req.user!.id,
+          ip: clientIp(req),
+          module: 'configuracion',
+          action: 'editar_parametro',
+          entity: 'SystemSetting',
+          entityId: key,
+          before: before?.value,
+          after: after.value,
+          correlationId: req.correlationId,
+        },
+        tx,
+      );
       return after;
     });
   }

@@ -36,10 +36,13 @@ export class SessionService {
 
   async rotate(token: string): Promise<RefreshOutcome> {
     const [sessionId, secret] = token.split('.');
-    if (!sessionId || !secret || !/^[0-9a-f-]{36}$/.test(sessionId)) return { ok: false, reason: 'INVALIDO' };
+    if (!sessionId || !secret || !/^[0-9a-f-]{36}$/.test(sessionId))
+      return { ok: false, reason: 'INVALIDO' };
     const session = await this.prisma.session.findUnique({ where: { id: sessionId } });
-    if (!session || session.revokedAt) return { ok: false, reason: 'INVALIDO', userId: session?.userId };
-    if (session.expiresAt < new Date()) return { ok: false, reason: 'EXPIRADO', userId: session.userId };
+    if (!session || session.revokedAt)
+      return { ok: false, reason: 'INVALIDO', userId: session?.userId };
+    if (session.expiresAt < new Date())
+      return { ok: false, reason: 'EXPIRADO', userId: session.userId };
     if (!safeEqual(session.refreshTokenHash, sha256Hex(secret))) {
       await this.revoke(session.id, 'Reutilización de refresh token detectada');
       return { ok: false, reason: 'REUTILIZADO', userId: session.userId };
@@ -51,25 +54,42 @@ export class SessionService {
       data: { refreshTokenHash: sha256Hex(next), lastUsedAt: new Date() },
     });
     if (updated.count !== 1) return { ok: false, reason: 'REUTILIZADO', userId: session.userId };
-    return { ok: true, sessionId: session.id, userId: session.userId, refreshToken: `${session.id}.${next}` };
+    return {
+      ok: true,
+      sessionId: session.id,
+      userId: session.userId,
+      refreshToken: `${session.id}.${next}`,
+    };
   }
 
   async isActive(sessionId: string, userId: string): Promise<boolean> {
-    const s = await this.prisma.session.findUnique({ where: { id: sessionId }, select: { userId: true, revokedAt: true, expiresAt: true } });
+    const s = await this.prisma.session.findUnique({
+      where: { id: sessionId },
+      select: { userId: true, revokedAt: true, expiresAt: true },
+    });
     return !!s && s.userId === userId && !s.revokedAt && s.expiresAt > new Date();
   }
 
   async touch(sessionId: string) {
-    await this.prisma.session.update({ where: { id: sessionId }, data: { lastUsedAt: new Date() } }).catch(() => undefined);
+    await this.prisma.session
+      .update({ where: { id: sessionId }, data: { lastUsedAt: new Date() } })
+      .catch(() => undefined);
   }
 
   revoke(sessionId: string, reason: string) {
-    return this.prisma.session.updateMany({ where: { id: sessionId, revokedAt: null }, data: { revokedAt: new Date(), revokedReason: reason } });
+    return this.prisma.session.updateMany({
+      where: { id: sessionId, revokedAt: null },
+      data: { revokedAt: new Date(), revokedReason: reason },
+    });
   }
 
   revokeAllForUser(userId: string, reason: string, exceptSessionId?: string) {
     return this.prisma.session.updateMany({
-      where: { userId, revokedAt: null, ...(exceptSessionId ? { id: { not: exceptSessionId } } : {}) },
+      where: {
+        userId,
+        revokedAt: null,
+        ...(exceptSessionId ? { id: { not: exceptSessionId } } : {}),
+      },
       data: { revokedAt: new Date(), revokedReason: reason },
     });
   }
@@ -78,7 +98,15 @@ export class SessionService {
     return this.prisma.session.findMany({
       where: { userId, revokedAt: null, expiresAt: { gt: new Date() } },
       orderBy: { lastUsedAt: 'desc' },
-      select: { id: true, ip: true, userAgent: true, createdAt: true, lastUsedAt: true, expiresAt: true, mfaVerified: true },
+      select: {
+        id: true,
+        ip: true,
+        userAgent: true,
+        createdAt: true,
+        lastUsedAt: true,
+        expiresAt: true,
+        mfaVerified: true,
+      },
     });
   }
 }

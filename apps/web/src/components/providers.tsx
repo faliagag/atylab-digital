@@ -14,7 +14,8 @@ function ThemeLoader() {
   React.useEffect(() => {
     const v = data?.identidad_visual;
     if (!v) return;
-    for (const [k, value] of Object.entries(v)) document.documentElement.style.setProperty(`--brand-${k === 'text' ? 'text' : k}`, value);
+    for (const [k, value] of Object.entries(v))
+      document.documentElement.style.setProperty(`--brand-${k === 'text' ? 'text' : k}`, value);
   }, [data]);
   return null;
 }
@@ -24,7 +25,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
     () =>
       new QueryClient({
         defaultOptions: {
-          queries: { refetchOnWindowFocus: false, retry: (count, err) => count < 1 && (err as { status?: number }).status !== 401 && (err as { status?: number }).status !== 403 },
+          queries: {
+            refetchOnWindowFocus: false,
+            retry: (count, err) =>
+              count < 1 &&
+              (err as { status?: number }).status !== 401 &&
+              (err as { status?: number }).status !== 403,
+          },
         },
       }),
   );

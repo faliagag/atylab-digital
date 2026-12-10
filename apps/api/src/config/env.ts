@@ -34,7 +34,8 @@ export function loadEnv(): AppEnv {
   const cookieSecure = (process.env.COOKIE_SECURE ?? 'true') !== 'false';
 
   if (nodeEnv === 'production') {
-    if (jwtAccessSecret.length < 48) throw new Error('JWT_ACCESS_SECRET demasiado corto para producción');
+    if (jwtAccessSecret.length < 48)
+      throw new Error('JWT_ACCESS_SECRET demasiado corto para producción');
     if (!cookieSecure) throw new Error('COOKIE_SECURE debe ser true en producción');
     if (/dev_|changeme|cambiar/i.test(process.env.DATABASE_URL ?? ''))
       throw new Error('Credenciales de base de datos por defecto detectadas en producción');
@@ -49,7 +50,10 @@ export function loadEnv(): AppEnv {
     accessTokenTtlSeconds: Number(process.env.ACCESS_TOKEN_TTL_SECONDS ?? 900),
     refreshTokenTtlDays: Number(process.env.REFRESH_TOKEN_TTL_DAYS ?? 7),
     mfaEncryptionKey: mfaKey,
-    webOrigins: (process.env.WEB_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
+    webOrigins: (process.env.WEB_ORIGINS ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
     cookieSecure,
     cookieDomain: process.env.COOKIE_DOMAIN || undefined,
     maxFailedLogins: Number(process.env.MAX_FAILED_LOGINS ?? 5),
