@@ -59,3 +59,26 @@ export function todayIso(offsetDays = 0): string {
     new Date(Date.now() + offsetDays * 86_400_000),
   );
 }
+
+/**
+ * Número decimal exacto (recibido como texto desde la API) con formato chileno:
+ * separador de miles "." y decimal ",". No pasa por float, así que no pierde dígitos.
+ */
+export function formatDecimal(
+  value: string | number | null | undefined,
+  decimals?: number,
+): string {
+  if (value === null || value === undefined || value === '') return '—';
+  const s = String(value).trim();
+  const m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(s);
+  if (!m) return s;
+  const [, sign, int] = m;
+  let frac = m[3] ?? '';
+  if (decimals !== undefined) {
+    // Completa con ceros; sólo recorta ceros sobrantes (nunca dígitos significativos).
+    frac = frac.padEnd(decimals, '0');
+    while (frac.length > decimals && frac.endsWith('0')) frac = frac.slice(0, -1);
+  }
+  const grouped = int!.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `${sign === '-' ? '−' : ''}${grouped}${frac ? `,${frac}` : ''}`;
+}

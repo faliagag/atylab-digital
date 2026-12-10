@@ -1,4 +1,4 @@
-# Manual de usuario (Fases 1 y 2)
+# Manual de usuario (Fases 1 a 3)
 
 ## Ingreso
 
@@ -47,3 +47,21 @@ Indicadores calculados con datos reales, según sus permisos.
 - Desde una OT aprobada use **Documento de cobro** para copiar sus ítems; luego **Emitir** con fechas de emisión y vencimiento.
 - **Registrar pago:** indique monto, medio y referencia, y aplíquelo a los documentos pendientes (botón "Aplicar a los más antiguos"). Lo no aplicado queda como saldo a favor.
 - **Cuentas por cobrar** muestra los saldos por cliente y antigüedad.
+
+## Laboratorio: métodos y tipos de muestra
+
+- En **Laboratorio → Tipos de muestra** registre los materiales que recibe (por ejemplo, probetas de hormigón) y sus requisitos de recepción.
+- En **Métodos de ensayo** cree el método y luego **Nueva versión**: defina los datos que se registran (identificador, nombre, unidad, rango admisible) y los resultados calculados (fórmula, decimales, redondeo). Use **Calcular** para probar con valores de ejemplo. Las fórmulas usan punto decimal y las funciones indicadas en pantalla.
+- La versión queda como **borrador** hasta que otra persona con permiso la **apruebe y publique**. Una versión publicada no se modifica: los cambios se hacen en una versión nueva, con motivo.
+
+## Muestras
+
+- **Recepcionar muestra:** elija la OT (aprobada o en ejecución), el tipo, la identificación del cliente, la cantidad, la condición de recepción y los ensayos solicitados. Se asigna el código ATY-M.
+- En la ficha registre traslados, almacenamiento o devolución: forman la cadena de custodia y no se pueden borrar. Descarte o anule sólo con motivo.
+
+## Ensayos y resultados
+
+- **Ensayos → Mis ensayos** muestra lo asignado a usted. Ingrese los datos, use **Guardar borrador** si debe continuar después y **Registrar para revisión** al terminar: el sistema calcula y guarda la traza del cálculo.
+- **Por revisar** (revisor técnico): revise datos, fórmulas y valores sin redondear; **Aprobar** o **Devolver** con observaciones. Nadie puede aprobar un ensayo que ejecutó.
+- Un ensayo aprobado no se edita. Si hay un error, el jefe de laboratorio usa **Registrar corrección**: se crea un ensayo nuevo y el original se conserva como evidencia.
+- **Resultados** lista los resultados aprobados vigentes. Los números se muestran con coma decimal.

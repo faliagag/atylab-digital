@@ -21,11 +21,13 @@ const EXTRA_CRUMBS: Record<string, string> = {
   cotizaciones: 'Cotizaciones',
   nueva: 'Nueva',
   documentos: 'Documentos de cobro',
+  metodos: 'Métodos',
 };
 /** Rutas intermedias sin página propia: el enlace apunta al listado del módulo. */
 const CRUMB_HREF: Record<string, string> = {
   '/comercial/cotizaciones': '/comercial',
   '/finanzas/documentos': '/finanzas',
+  '/laboratorio/metodos': '/laboratorio',
 };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

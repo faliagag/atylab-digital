@@ -24,6 +24,16 @@ const MAP: Record<string, [string, Tone]> = {
   EMITIDA: ['Emitida', 'info'],
   PAGADA_PARCIAL: ['Pago parcial', 'warning'],
   PAGADA: ['Pagada', 'success'],
+  // Laboratorio
+  RECIBIDA: ['Recibida', 'info'],
+  EN_ENSAYO: ['En ensayo', 'warning'],
+  ENSAYADA: ['Ensayada', 'success'],
+  DESCARTADA: ['Descartada', 'neutral'],
+  REGISTRADO: ['Por revisar', 'warning'],
+  APROBADO: ['Aprobado', 'success'],
+  RECHAZADO: ['Devuelto', 'danger'],
+  VIGENTE: ['Vigente', 'success'],
+  OBSOLETA: ['Obsoleta', 'neutral'],
   // Maestros
   ACTIVO: ['Activo', 'success'],
   INACTIVO: ['Inactivo', 'neutral'],

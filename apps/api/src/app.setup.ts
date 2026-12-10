@@ -1,4 +1,5 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { validationExceptionFactory } from './common/http/validation-messages';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
@@ -26,6 +27,7 @@ export function setupApp(app: INestApplication) {
       forbidNonWhitelisted: true,
       transform: true,
       stopAtFirstError: false,
+      exceptionFactory: validationExceptionFactory,
     }),
   );
   app.enableShutdownHooks();

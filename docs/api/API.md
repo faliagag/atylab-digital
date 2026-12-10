@@ -79,4 +79,30 @@ Códigos genéricos: `SOLICITUD_INVALIDA` (400), `NO_AUTENTICADO` (401), `ACCESO
 
 Códigos de negocio frecuentes: `ESTADO_INVALIDO`, `TRANSICION_INVALIDA`, `MOTIVO_REQUERIDO`, `ITEMS_PENDIENTES`, `COTIZACION_VENCIDA`, `SERVICIO_SIN_PRECIO`, `APLICACION_EXCEDE_SALDO`, `APLICACION_EXCEDE_PAGO`, `TIENE_PAGOS`, `DTE_DUPLICADO`.
 
-Los endpoints de las fases siguientes (`/samples`, `/signatures`, …) se documentan aquí al implementarse. No existen endpoints declarados sin lógica.
+## Endpoints implementados (Fase 3)
+
+| Método y ruta                                        | Permiso                             | Descripción                                                                 |
+| ---------------------------------------------------- | ----------------------------------- | --------------------------------------------------------------------------- |
+| `GET /sample-types`                                  | `muestras:ver`                      | Tipos de muestra                                                            |
+| `POST /sample-types` · `PATCH /sample-types/:id`     | `laboratorio:administrar` global    | Alta y edición                                                              |
+| `GET /test-methods` · `GET /test-methods/:id`        | `ensayos:ver`                       | Métodos con versión vigente, borrador e historial                           |
+| `POST /test-methods` · `PATCH /test-methods/:id`     | `ensayos:administrar` global        | Alta y edición de datos generales                                           |
+| `POST /test-methods/preview`                         | `ensayos:ver`                       | Calcula una definición con valores de prueba (no guarda)                    |
+| `POST /test-methods/:id/draft`                       | `ensayos:administrar` global        | Crea o actualiza el borrador (datos de entrada, fórmulas, redondeo)         |
+| `POST /test-methods/:id/versions/:versionId/publish` | `ensayos:aprobar` global            | Publica; debe hacerlo alguien distinto del redactor                         |
+| `GET /samples` · `GET /samples/:id`                  | `muestras:ver` (alcance aplicado)   | Muestras con ensayos y cadena de custodia                                   |
+| `POST /samples`                                      | `muestras:crear`                    | Recepción contra OT (`ATY-M`), crea los ensayos solicitados                 |
+| `POST /samples/:id/tests` · `/events`                | `muestras:editar`                   | Agregar ensayos · registrar traslado, almacenamiento o devolución           |
+| `POST /samples/:id/discard` · `/cancel`              | `muestras:anular`                   | Descarte (sin ensayos abiertos) · anulación (sin resultados) con motivo     |
+| `GET /test-runs` · `GET /test-runs/:id`              | `ensayos:ver` (alcance aplicado)    | Bandeja (`mine`, `status`, `sampleId`, `methodId`, `q`) y detalle con traza |
+| `GET /test-runs/assignees`                           | `ensayos:editar`                    | Usuarios activos que pueden registrar resultados                            |
+| `POST /test-runs/:id/assign`                         | `ensayos:editar`                    | Asignar responsable                                                         |
+| `PUT /test-runs/:id/data`                            | `resultados:editar`                 | Guardar datos; `submit=true` calcula y registra para revisión               |
+| `POST /test-runs/:id/approve` · `/reject`            | `resultados:aprobar`                | Aprobar · devolver con observaciones (el revisor no puede ser el ejecutor)  |
+| `POST /test-runs/:id/cancel`                         | `ensayos:anular`                    | Anular con motivo (no aprobados)                                            |
+| `POST /test-runs/:id/correct`                        | `ensayos:editar` global             | Crea un ensayo nuevo que reemplaza a uno aprobado                           |
+| `GET /test-results`                                  | `resultados:ver` (alcance aplicado) | Resultados aprobados vigentes                                               |
+
+Códigos de negocio de la Fase 3: `CALCULO_INVALIDO`, `DATO_DESCONOCIDO`, `DATO_INVALIDO`, `ENSAYOS_ABIERTOS`, `FECHA_FUTURA`, `ITEM_INVALIDO`, `OBSERVACION_REQUERIDA`, `OT_INVALIDA`, `RESPONSABLE_INVALIDO`, `TIENE_RESULTADOS`, `TIPO_INVALIDO`, `UBICACION_REQUERIDA`, `YA_CORREGIDO`.
+
+Los endpoints de las fases siguientes (`/equipment`, `/reports`, `/signatures`, …) se documentan aquí al implementarse. No existen endpoints declarados sin lógica.
