@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # Genera el .env de la DEMO con secretos aleatorios (no sobrescribe uno existente).
-#   infrastructure/scripts/demo-init-env.sh <correo-admin> [dominio] [puerto-web-local]
+#   infrastructure/scripts/demo-init-env.sh <correo-admin> [dominio] [puerto-web-local] [puerto-api-local]
 # El correo se usa para el superadministrador inicial y para avisos de Let's Encrypt.
 # =============================================================================
 set -euo pipefail
@@ -9,6 +9,7 @@ cd "$(dirname "$0")/../.."
 EMAIL="${1:?Uso: demo-init-env.sh <correo-admin> [dominio]}"
 HOST="${2:-atylab.aliagadev.cl}"
 WEB_PORT="${3:-3010}"
+API_PORT="${4:-4010}"
 [ -f .env ] && { echo ".env ya existe; no se modifica."; exit 1; }
 
 hex() { openssl rand -hex "$1"; }
@@ -21,6 +22,7 @@ DEMO_PWD="$(pwd_user)"
 sed -e "s|^DEMO_HOST=.*|DEMO_HOST=${HOST}|" \
     -e "s|^LETSENCRYPT_EMAIL=.*|LETSENCRYPT_EMAIL=${EMAIL}|" \
     -e "s|^DEMO_WEB_PORT=.*|DEMO_WEB_PORT=${WEB_PORT}|" \
+    -e "s|^DEMO_API_PORT=.*|DEMO_API_PORT=${API_PORT}|" \
     -e "s|^WEB_ORIGINS=.*|WEB_ORIGINS=https://${HOST}|" \
     -e "s|^POSTGRES_SUPERUSER_PASSWORD=.*|POSTGRES_SUPERUSER_PASSWORD=$(hex 24)|" \
     -e "s|^ATYLAB_OWNER_PASSWORD=.*|ATYLAB_OWNER_PASSWORD=$(hex 24)|" \
