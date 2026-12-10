@@ -72,6 +72,8 @@ model Branch {
   users        UserBranch[]
   workOrders   WorkOrder[]
 
+  samples Sample[]
+
   @@index([organizationId])
   @@map("branches")
 }
@@ -135,6 +137,12 @@ model User {
   projectsResponsible   Project[]         @relation("ProjectResponsible")
   quotationsCreated     Quotation[]       @relation("QuotationCreatedBy")
   workOrdersResponsible WorkOrder[]       @relation("WorkOrderResponsible")
+
+  samplesReceived   Sample[]      @relation("SampleReceivedBy")
+  sampleEvents      SampleEvent[] @relation("SampleEventUser")
+  testRunsAssigned  TestRun[]     @relation("TestRunAssignedTo")
+  testRunsPerformed TestRun[]     @relation("TestRunPerformedBy")
+  testRunsReviewed  TestRun[]     @relation("TestRunReviewedBy")
 
   @@index([organizationId])
   @@index([status])
@@ -389,6 +397,8 @@ model Client {
   invoices     Invoice[]
   payments     Payment[]
 
+  samples Sample[]
+
   @@index([legalName])
   @@index([status])
   @@map("clients")
@@ -470,6 +480,8 @@ model Project {
   responsible User?       @relation("ProjectResponsible", fields: [responsibleId], references: [id], onDelete: SetNull)
   quotations  Quotation[]
   workOrders  WorkOrder[]
+
+  samples Sample[]
 
   @@index([clientId])
   @@index([status])
@@ -655,6 +667,8 @@ model WorkOrder {
   history     WorkOrderStatusHistory[]
   invoices    Invoice[]
 
+  samples Sample[]
+
   @@index([clientId])
   @@index([status])
   @@index([branchId])
@@ -675,6 +689,8 @@ model WorkOrderItem {
 
   workOrder WorkOrder       @relation(fields: [workOrderId], references: [id], onDelete: Restrict)
   service   ServiceCatalog? @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+
+  samples Sample[]
 
   @@index([workOrderId])
   @@map("work_order_items")
@@ -795,4 +811,237 @@ model PaymentAllocation {
   @@unique([paymentId, invoiceId])
   @@index([invoiceId])
   @@map("payment_allocations")
+}
+
+// ════════════════════════════ FASE 3: LABORATORIO ════════════════════════════
+
+/// Tipos de muestra definidos por el laboratorio (no se precargan normas ni materiales).
+model SampleType {
+  id           String   @id @default(uuid()) @db.Uuid
+  code         String   @unique @db.VarChar(30)
+  name         String   @db.VarChar(160)
+  material     String   @db.VarChar(80)
+  description  String?  @db.VarChar(2000)
+  /// Condiciones de recepción y conservación que exige el laboratorio
+  requirements String?  @db.VarChar(2000)
+  active       Boolean  @default(true)
+  version      Int      @default(1)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  samples Sample[]
+
+  @@map("sample_types")
+}
+
+enum SampleStatus {
+  RECIBIDA
+  EN_ENSAYO
+  ENSAYADA
+  DESCARTADA
+  ANULADA
+
+  @@map("sample_status")
+}
+
+enum SampleCondition {
+  ADECUADA
+  CON_OBSERVACIONES
+  NO_ADECUADA
+
+  @@map("sample_condition")
+}
+
+model Sample {
+  id               String          @id @default(uuid()) @db.Uuid
+  code             String          @unique @db.VarChar(30)
+  workOrderId      String          @map("work_order_id") @db.Uuid
+  workOrderItemId  String?         @map("work_order_item_id") @db.Uuid
+  /// Desnormalizado para el aislamiento por cliente (portal) y consultas rápidas
+  clientId         String          @map("client_id") @db.Uuid
+  projectId        String?         @map("project_id") @db.Uuid
+  branchId         String?         @map("branch_id") @db.Uuid
+  sampleTypeId     String          @map("sample_type_id") @db.Uuid
+  description      String          @db.VarChar(1000)
+  clientReference  String?         @map("client_reference") @db.VarChar(120)
+  quantity         Decimal         @db.Decimal(12, 3)
+  unit             String          @db.VarChar(30)
+  samplingDate     DateTime?       @map("sampling_date") @db.Timestamptz(6)
+  samplingLocation String?         @map("sampling_location") @db.VarChar(300)
+  sampledBy        String?         @map("sampled_by") @db.VarChar(160)
+  receivedAt       DateTime        @map("received_at") @db.Timestamptz(6)
+  receivedById     String          @map("received_by_id") @db.Uuid
+  deliveredBy      String?         @map("delivered_by") @db.VarChar(160)
+  condition        SampleCondition
+  conditionNotes   String?         @map("condition_notes") @db.VarChar(1000)
+  storageLocation  String?         @map("storage_location") @db.VarChar(120)
+  status           SampleStatus    @default(RECIBIDA)
+  version          Int             @default(1)
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  workOrder     WorkOrder      @relation(fields: [workOrderId], references: [id], onDelete: Restrict)
+  workOrderItem WorkOrderItem? @relation(fields: [workOrderItemId], references: [id], onDelete: Restrict)
+  client        Client         @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  project       Project?       @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  branch        Branch?        @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  sampleType    SampleType     @relation(fields: [sampleTypeId], references: [id], onDelete: Restrict)
+  receivedBy    User           @relation("SampleReceivedBy", fields: [receivedById], references: [id], onDelete: Restrict)
+  events        SampleEvent[]
+  testRuns      TestRun[]
+
+  @@index([workOrderId])
+  @@index([clientId])
+  @@index([status])
+  @@map("samples")
+}
+
+enum SampleEventType {
+  RECEPCION
+  TRASLADO
+  INICIO_ENSAYO
+  FIN_ENSAYO
+  ALMACENAMIENTO
+  DESCARTE
+  ANULACION
+  OBSERVACION
+
+  @@map("sample_event_type")
+}
+
+/// Cadena de custodia: registro inmutable de cada movimiento de la muestra.
+model SampleEvent {
+  id         String          @id @default(uuid()) @db.Uuid
+  sampleId   String          @map("sample_id") @db.Uuid
+  type       SampleEventType
+  location   String?         @db.VarChar(120)
+  notes      String?         @db.VarChar(1000)
+  userId     String?         @map("user_id") @db.Uuid
+  occurredAt DateTime        @default(now()) @map("occurred_at") @db.Timestamptz(6)
+
+  sample Sample @relation(fields: [sampleId], references: [id], onDelete: Restrict)
+  user   User?  @relation("SampleEventUser", fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([sampleId, occurredAt])
+  @@map("sample_events")
+}
+
+/// Método de ensayo configurado por el laboratorio. La norma de referencia la ingresa el
+/// laboratorio tal como la aplica (la plataforma no incorpora normas ni fórmulas por defecto).
+model TestMethod {
+  id            String   @id @default(uuid()) @db.Uuid
+  code          String   @unique @db.VarChar(30)
+  name          String   @db.VarChar(200)
+  area          String   @db.VarChar(80)
+  normReference String?  @map("norm_reference") @db.VarChar(300)
+  description   String?  @db.VarChar(2000)
+  active        Boolean  @default(true)
+  version       Int      @default(1)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  versions TestMethodVersion[]
+
+  @@map("test_methods")
+}
+
+enum MethodVersionStatus {
+  BORRADOR
+  VIGENTE
+  OBSOLETA
+
+  @@map("method_version_status")
+}
+
+/// Versión de un método: definición de datos de entrada y fórmulas. Una vez vigente no se modifica;
+/// los ensayos referencian la versión exacta usada.
+model TestMethodVersion {
+  id           String              @id @default(uuid()) @db.Uuid
+  methodId     String              @map("method_id") @db.Uuid
+  number       Int
+  status       MethodVersionStatus @default(BORRADOR)
+  /// Definición de cálculo (entradas, salidas, fórmulas, decimales). JSONB justificado: estructura
+  /// variable por método, validada por @atylab/calculations y congelada al publicar.
+  definition   Json
+  changeReason String?             @map("change_reason") @db.VarChar(1000)
+  createdById  String?             @map("created_by_id") @db.Uuid
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  approvedById String?             @map("approved_by_id") @db.Uuid
+  approvedAt   DateTime?           @map("approved_at") @db.Timestamptz(6)
+
+  method   TestMethod @relation(fields: [methodId], references: [id], onDelete: Restrict)
+  testRuns TestRun[]
+
+  @@unique([methodId, number])
+  @@map("test_method_versions")
+}
+
+enum TestRunStatus {
+  PENDIENTE
+  EN_PROCESO
+  REGISTRADO
+  APROBADO
+  RECHAZADO
+  ANULADO
+
+  @@map("test_run_status")
+}
+
+/// Ejecución de un ensayo sobre una muestra con una versión exacta del método.
+model TestRun {
+  id              String        @id @default(uuid()) @db.Uuid
+  code            String        @unique @db.VarChar(30)
+  sampleId        String        @map("sample_id") @db.Uuid
+  methodVersionId String        @map("method_version_id") @db.Uuid
+  status          TestRunStatus @default(PENDIENTE)
+  assignedToId    String?       @map("assigned_to_id") @db.Uuid
+  performedById   String?       @map("performed_by_id") @db.Uuid
+  startedAt       DateTime?     @map("started_at") @db.Timestamptz(6)
+  recordedAt      DateTime?     @map("recorded_at") @db.Timestamptz(6)
+  reviewedById    String?       @map("reviewed_by_id") @db.Uuid
+  reviewedAt      DateTime?     @map("reviewed_at") @db.Timestamptz(6)
+  reviewNote      String?       @map("review_note") @db.VarChar(1000)
+  /// Datos registrados como texto decimal exacto (nunca FLOAT)
+  inputs          Json?
+  /// Traza del cálculo: fórmula, valor sin redondear y valor informado de cada resultado
+  trace           Json?
+  conditions      String?       @db.VarChar(1000)
+  observations    String?       @db.VarChar(2000)
+  /// Reemplaza a un ensayo aprobado que se corrigió (el original se conserva)
+  supersedesId    String?       @unique @map("supersedes_id") @db.Uuid
+  version         Int           @default(1)
+  createdById     String?       @map("created_by_id") @db.Uuid
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  sample        Sample            @relation(fields: [sampleId], references: [id], onDelete: Restrict)
+  methodVersion TestMethodVersion @relation(fields: [methodVersionId], references: [id], onDelete: Restrict)
+  assignedTo    User?             @relation("TestRunAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+  performedBy   User?             @relation("TestRunPerformedBy", fields: [performedById], references: [id], onDelete: SetNull)
+  reviewedBy    User?             @relation("TestRunReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  supersedes    TestRun?          @relation("TestRunSupersedes", fields: [supersedesId], references: [id], onDelete: Restrict)
+  supersededBy  TestRun?          @relation("TestRunSupersedes")
+  results       TestResult[]
+
+  @@index([sampleId])
+  @@index([status])
+  @@index([assignedToId, status])
+  @@map("test_runs")
+}
+
+/// Resultado calculado (DECIMAL). Se reemplaza mientras el ensayo no está aprobado; aprobado es inmutable.
+model TestResult {
+  id        String  @id @default(uuid()) @db.Uuid
+  testRunId String  @map("test_run_id") @db.Uuid
+  key       String  @db.VarChar(40)
+  label     String  @db.VarChar(160)
+  unit      String? @db.VarChar(30)
+  value     Decimal @db.Decimal(24, 10)
+  decimals  Int
+  reported  Boolean @default(true)
+
+  testRun TestRun @relation(fields: [testRunId], references: [id], onDelete: Restrict)
+
+  @@unique([testRunId, key])
+  @@map("test_results")
 }
