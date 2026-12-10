@@ -10,7 +10,7 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json turbo.json tsconfig.base.js
 COPY packages ./packages
 COPY apps/web ./apps/web
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile --filter @atylab/web...
-RUN pnpm --filter "./packages/*" build && pnpm --filter @atylab/web build
+RUN mkdir -p apps/web/public && pnpm --filter "@atylab/web^..." build && pnpm --filter @atylab/web build
 
 FROM node:22-bookworm-slim AS runtime
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
