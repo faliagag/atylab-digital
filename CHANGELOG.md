@@ -1,5 +1,16 @@
 # Registro de cambios
 
+## [0.3.0] — 10-12-2026 — Fase 3
+
+### Agregado
+
+- Motor de cálculo `@atylab/calculations` con fórmulas seguras, decimales exactos y traza.
+- Tipos de muestra, métodos de ensayo versionados con aprobación por otra persona y previsualización del cálculo.
+- Recepción de muestras contra OT, cadena de custodia inmutable, descarte y anulación.
+- Ensayos: asignación, registro de datos, revisión independiente, devolución, aprobación y corrección trazable.
+- Listado de resultados vigentes y pantallas web del laboratorio.
+- Mensajes de validación de la API en español y formato decimal chileno en la web.
+
 ## [0.2.0] — 10-12-2026 — Fase 2
 
 ### Agregado

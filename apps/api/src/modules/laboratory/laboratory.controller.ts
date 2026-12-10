@@ -91,6 +91,20 @@ export class SamplesController {
   }
 }
 
+@ApiTags('Laboratorio: resultados')
+@ApiCookieAuth()
+@Controller('test-results')
+export class TestResultsController {
+  constructor(private readonly svc: TestRunsService) {}
+
+  @Get()
+  @RequirePermission('resultados:ver')
+  @ApiOperation({ summary: 'Resultados aprobados vigentes' })
+  list(@Query() q: RunQueryDto, @Req() req: AppRequest) {
+    return this.svc.approvedResults(q, actionContext(req));
+  }
+}
+
 @ApiTags('Laboratorio: ensayos')
 @ApiCookieAuth()
 @Controller('test-runs')
@@ -102,6 +116,13 @@ export class TestRunsController {
   @ApiOperation({ summary: 'Bandeja de ensayos' })
   list(@Query() q: RunQueryDto, @Req() req: AppRequest) {
     return this.svc.list(q, actionContext(req));
+  }
+
+  @Get('assignees')
+  @RequirePermission('ensayos:editar')
+  @ApiOperation({ summary: 'Usuarios internos activos que pueden registrar resultados' })
+  assignees() {
+    return this.svc.assignees();
   }
 
   @Get(':id')

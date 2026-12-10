@@ -1,5 +1,9 @@
 import { Module } from '@nestjs/common';
-import { SamplesController, TestRunsController } from './laboratory.controller';
+import {
+  SamplesController,
+  TestResultsController,
+  TestRunsController,
+} from './laboratory.controller';
 import { SampleTypesController } from './sample-types.controller';
 import { SamplesService } from './samples.service';
 import { TestMethodsController } from './test-methods.controller';
@@ -11,6 +15,7 @@ import { TestRunsService } from './test-runs.service';
     TestMethodsController,
     SamplesController,
     TestRunsController,
+    TestResultsController,
   ],
   providers: [SamplesService, TestRunsService],
 })

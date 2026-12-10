@@ -91,6 +91,61 @@ export class TestRunsService {
     return paginate(rows, total, q);
   }
 
+  /** Resultados aprobados vigentes: un aprobado deja de figurar cuando su corrección se aprueba. */
+  async approvedResults(q: RunQueryDto, ctx: ActionContext) {
+    const where: Prisma.TestRunWhereInput = {
+      AND: [
+        runScope(ctx.actor, 'resultados:ver') ?? NONE,
+        {
+          status: 'APROBADO',
+          // Un resultado aprobado sigue vigente hasta que su corrección sea aprobada.
+          OR: [{ supersededBy: { is: null } }, { supersededBy: { status: { not: 'APROBADO' } } }],
+          sampleId: q.sampleId,
+          ...(q.methodId ? { methodVersion: { methodId: q.methodId } } : {}),
+        },
+        q.q
+          ? {
+              OR: [
+                { code: { contains: q.q, mode: 'insensitive' } },
+                { sample: { code: { contains: q.q, mode: 'insensitive' } } },
+                { sample: { client: { legalName: { contains: q.q, mode: 'insensitive' } } } },
+              ],
+            }
+          : {},
+      ],
+    };
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.testRun.findMany({
+        where,
+        orderBy: orderBy(q.sort, ['code', 'reviewedAt'] as const, { reviewedAt: 'desc' }),
+        skip: (q.page - 1) * q.pageSize,
+        take: q.pageSize,
+        include: {
+          sample: {
+            select: {
+              id: true,
+              code: true,
+              clientReference: true,
+              client: { select: { legalName: true } },
+              workOrder: { select: { id: true, folio: true } },
+            },
+          },
+          methodVersion: {
+            select: {
+              number: true,
+              method: { select: { code: true, name: true, normReference: true } },
+            },
+          },
+          performedBy: { select: { id: true, fullName: true } },
+          reviewedBy: { select: { id: true, fullName: true } },
+          results: { where: { reported: true }, orderBy: { key: 'asc' } },
+        },
+      }),
+      this.prisma.testRun.count({ where }),
+    ]);
+    return paginate(rows, total, q);
+  }
+
   async get(id: string, ctx: ActionContext) {
     const r = await this.prisma.testRun.findFirst({
       where: { AND: [{ id }, runScope(ctx.actor, 'ensayos:ver') ?? NONE] },
@@ -125,6 +180,35 @@ export class TestRunsService {
 
   private detail(tx: Tx, id: string) {
     return tx.testRun.findUniqueOrThrow({ where: { id }, include: DETAIL });
+  }
+
+  /** Usuarios internos activos con permiso para registrar resultados (candidatos a asignación). */
+  async assignees() {
+    const users = await this.prisma.user.findMany({
+      where: {
+        status: 'ACTIVO',
+        type: 'INTERNO',
+        roles: {
+          some: {
+            role: {
+              active: true,
+              permissions: { some: { permission: { code: 'resultados:editar' } } },
+            },
+          },
+        },
+      },
+      select: {
+        id: true,
+        fullName: true,
+        branches: { select: { branch: { select: { name: true } } } },
+      },
+      orderBy: { fullName: 'asc' },
+    });
+    return users.map((u) => ({
+      id: u.id,
+      fullName: u.fullName,
+      branches: u.branches.map((b) => b.branch.name),
+    }));
   }
 
   async assign(id: string, dto: AssignDto, ctx: ActionContext) {

@@ -63,6 +63,13 @@ reports *─* test_results (aprobados) ─1 document_versions ─* signature_eve
 - Triggers: `service_prices` y `work_order_status_history` no admiten UPDATE/DELETE; `quotation_versions` no admite DELETE. CHECK de montos no negativos y fechas coherentes.
 - `contracts` y `client_users` se difieren a las fases que los usan (portal de clientes, Fase 8).
 
+## Fase 3 implementada
+
+- Tablas: `sample_types`, `samples`, `sample_events`, `test_methods`, `test_method_versions`, `test_runs`, `test_results`.
+- `test_method_versions.definition` y `test_runs.inputs`/`trace` usan JSONB: la estructura de datos y fórmulas varía por método y debe guardarse tal como se aplicó. Los resultados se guardan además como filas en `test_results` con `DECIMAL(24,10)`.
+- Triggers: `sample_events` inmutable; `samples` y `test_runs` sin DELETE; versión de método publicada congelada; ensayo aprobado y sus resultados no modificables. CHECK de cantidad de muestra positiva y número de versión.
+- Una corrección se enlaza con `test_runs.supersedes_id` (único): un ensayo aprobado tiene a lo sumo una corrección.
+
 ## Migraciones y semillas
 
 - Crear migración (desarrollo): `pnpm db:migrate` (usa `DATABASE_MIGRATION_URL`).

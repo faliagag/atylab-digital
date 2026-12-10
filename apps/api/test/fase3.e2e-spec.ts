@@ -424,6 +424,28 @@ describe('Fase 3 — Laboratorio: muestras, métodos y ensayos (integración con
       ).toBe('TIENE_RESULTADOS');
     });
 
+    it('resultados vigentes: el aprobado sigue publicado mientras su corrección no se apruebe', async () => {
+      const res = await users.rev.b.get(`/test-results?sampleId=${sampleId}`);
+      expect(res.status).toBe(200);
+      const list = res.body;
+      const ids = list.data.map((r: { id: string }) => r.id);
+      expect(ids).toContain(runId);
+      const mine = list.data.find((r: { id: string }) => r.id === runId);
+      expect(mine.results.every((x: { reported: boolean }) => x.reported)).toBe(true);
+      expect(mine.reviewedBy.id).toBe(users.rev.id);
+      const corr = (await admin.get(`/test-runs?sampleId=${sampleId}&status=PENDIENTE`)).body;
+      expect(corr.data).toHaveLength(1);
+      expect(ids).not.toContain(corr.data[0].id);
+    });
+
+    it('la lista de asignables sólo incluye usuarios que pueden registrar resultados', async () => {
+      const a = await users.jefe.b.get('/test-runs/assignees');
+      expect(a.status).toBe(200);
+      const ids = a.body.map((u: { id: string }) => u.id);
+      expect(ids).toContain(users.lab.id);
+      expect((await users.lab.b.get('/test-runs/assignees')).status).toBe(403);
+    });
+
     it('la bitácora sigue íntegra', async () => {
       expect((await admin.get('/audit-logs/verify')).body.valid).toBe(true);
     });
