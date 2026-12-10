@@ -1,1 +1,1 @@
-{ "extends": "./tsconfig.json", "compilerOptions": { "rootDir": ".", "noEmit": true }, "include": ["src", "test"], "exclude": [] }
+{ "extends": "./tsconfig.json", "compilerOptions": { "rootDir": ".", "noEmit": true, "types": ["vitest/globals", "node"] }, "include": ["src", "test"], "exclude": [] }
