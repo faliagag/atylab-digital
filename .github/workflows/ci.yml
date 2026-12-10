@@ -1,0 +1,42 @@
+name: CI
+on:
+  push: { branches: [main, 'feature/**'] }
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://atylab_app:ci_app@localhost:5432/atylab_test
+      TEST_DATABASE_URL: postgresql://atylab_app:ci_app@localhost:5432/atylab_test
+      TEST_DATABASE_MIGRATION_URL: postgresql://atylab_owner:ci_owner@localhost:5432/atylab_test
+      DATABASE_MIGRATION_URL: postgresql://atylab_owner:ci_owner@localhost:5432/atylab_test
+      JWT_ACCESS_SECRET: ci-secret-only-for-tests-0123456789abcdefghijklmnop
+      MFA_ENCRYPTION_KEY: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+      COOKIE_SECURE: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Roles de base de datos
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE ROLE atylab_owner LOGIN CREATEDB PASSWORD 'ci_owner'" -c "CREATE ROLE atylab_app LOGIN PASSWORD 'ci_app'"
+      - run: pnpm --filter "./packages/*" build
+      - run: pnpm --filter "./packages/*" test
+      - run: pnpm --filter @atylab/api prisma:generate
+      - run: pnpm --filter @atylab/api typecheck
+      - run: pnpm --filter @atylab/api test
+      - run: pnpm --filter @atylab/api test:e2e
+      - run: pnpm --filter @atylab/web typecheck
+      - run: pnpm --filter @atylab/web build
+      - run: pnpm audit --prod --audit-level high
+        continue-on-error: true
