@@ -10,7 +10,8 @@ EMAIL="${1:?Uso: demo-init-env.sh <correo-admin> [dominio]}"
 HOST="${2:-atylab.aliagadev.cl}"
 WEB_PORT="${3:-3010}"
 API_PORT="${4:-4010}"
-[ -f .env ] && { echo ".env ya existe; no se modifica."; exit 1; }
+[ -s .env ] && { echo ".env ya existe; no se modifica."; exit 1; }
+[ -f .env.demo.example ] || { echo "Falta .env.demo.example"; exit 1; }
 
 hex() { openssl rand -hex "$1"; }
 # Claves de usuario que cumplen la política (≥12, mayúscula, minúscula, número y símbolo)
@@ -36,8 +37,9 @@ sed -e "s|^DEMO_HOST=.*|DEMO_HOST=${HOST}|" \
     -e "s|^SEED_SUPERADMIN_PASSWORD=.*|SEED_SUPERADMIN_PASSWORD=${SUPER_PWD}|" \
     -e "s|^DEMO_PASSWORD=.*|DEMO_PASSWORD=${DEMO_PWD}|" \
     -e "s|^BACKUP_PASSPHRASE=.*|BACKUP_PASSPHRASE=$(hex 32)|" \
-    .env.demo.example > .env
-chmod 600 .env
+    .env.demo.example > .env.tmp
+chmod 600 .env.tmp
+mv .env.tmp .env
 
 cat <<MSG
 .env creado (permisos 600). Guarde estas claves en un lugar seguro:
