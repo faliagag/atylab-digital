@@ -12,7 +12,7 @@ cd "$(dirname "$0")/../.."
 [ -f .env ] || { echo "Falta .env (copie .env.demo.example)"; exit 1; }
 # Lee sólo las variables que usa este script (el .env no se ejecuta como shell).
 envget() { { grep -E "^$1=" .env || true; } | tail -n 1 | cut -d= -f2- | sed -E 's/[[:space:]]+#.*$//; s/^"(.*)"$/\1/'; }
-for v in DEMO_HOST LETSENCRYPT_EMAIL DEMO_PASSWORD DEMO_WEB_PORT DEMO_API_PORT MINIO_IMAGE; do
+for v in DEMO_HOST LETSENCRYPT_EMAIL DEMO_PASSWORD DEMO_WEB_PORT DEMO_API_PORT; do
   val="$(envget "$v")"; if [ -n "$val" ]; then export "$v=$val"; fi
 done
 : "${DEMO_HOST:?Defina DEMO_HOST en .env}"
@@ -30,18 +30,10 @@ render() { sed "s/\${DEMO_HOST}/${DEMO_HOST}/g" "infrastructure/nginx/demo/$1.co
 echo "==> Construyendo imágenes"
 $DC build web api migrate
 
-echo "==> Imagen de MinIO"
-# MinIO dejó de publicar imágenes gratuitas en Docker Hub: se usa la primera etiqueta que exista.
-if [ -z "${MINIO_IMAGE:-}" ]; then
-  for img in minio/minio:RELEASE.2025-04-22T22-12-26Z quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z quay.io/minio/minio:latest minio/minio:latest; do
-    if docker pull -q "$img" >/dev/null 2>&1; then MINIO_IMAGE="$img"; break; fi
-  done
-fi
-: "${MINIO_IMAGE:?No se pudo descargar una imagen de MinIO; defina MINIO_IMAGE en .env}"
-export MINIO_IMAGE; echo "    usando $MINIO_IMAGE"
-
+# MinIO no se levanta en la demo: ningún módulo usa aún almacenamiento de objetos
+# y MinIO dejó de publicar imágenes gratuitas en Docker Hub. Se activa con el perfil "storage".
 echo "==> Base de datos: migraciones y semilla estructural"
-$DC up -d postgres redis minio
+$DC up -d postgres redis
 $DC run --rm migrate
 
 if $AAPANEL; then

@@ -9,6 +9,10 @@ services:
   nginx:
     profiles: [disabled]
 
+  # Sin almacenamiento de objetos en la demo (ningún módulo lo usa todavía).
+  minio:
+    profiles: [storage]
+
   web:
     ports: ['127.0.0.1:${DEMO_WEB_PORT:-3010}:3000']
 
