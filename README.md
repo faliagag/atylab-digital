@@ -21,6 +21,7 @@ Plataforma empresarial de ATYLAB: LIMS, gestión administrativa y comercial, met
 apps/
   api/               API NestJS (módulos por dominio)
   web/               Frontend administrativo (app.atylab.cl)
+  site/              Sitio público estático (www.atylab.cl) con acceso a la intranet
   portal-clientes/   Portal de clientes (Fase 8)
 packages/
   permissions/       Catálogo de módulos, acciones, alcances, roles base y menú
