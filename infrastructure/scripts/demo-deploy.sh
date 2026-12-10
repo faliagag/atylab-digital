@@ -31,10 +31,10 @@ $DC up -d postgres redis minio
 $DC run --rm migrate
 
 if $AAPANEL; then
-  echo "==> Levantando API (127.0.0.1:4010) y web (127.0.0.1:3010)"
+  echo "==> Levantando API (127.0.0.1:${DEMO_API_PORT:-4010}) y web (127.0.0.1:${DEMO_WEB_PORT:-3010})"
   $DC up -d api web
   # La API debe responder antes de cargar el contenido demo.
-  for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4010/api/v1/health >/dev/null && break; sleep 3; done
+  for i in $(seq 1 30); do curl -fsS http://127.0.0.1:${DEMO_API_PORT:-4010}/api/v1/health >/dev/null && break; sleep 3; done
 else
   echo "==> Certificado TLS para ${DEMO_HOST}"
   rm -f infrastructure/nginx/demo/https.conf

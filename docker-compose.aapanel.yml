@@ -10,10 +10,10 @@ services:
     profiles: [disabled]
 
   web:
-    ports: ['127.0.0.1:3010:3000']
+    ports: ['127.0.0.1:${DEMO_WEB_PORT:-3010}:3000']
 
   api:
-    ports: ['127.0.0.1:4010:4000']
+    ports: ['127.0.0.1:${DEMO_API_PORT:-4010}:4000']
 
   migrate:
     networks: [data, edge]
