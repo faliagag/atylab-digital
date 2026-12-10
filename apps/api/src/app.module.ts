@@ -16,6 +16,14 @@ import { RolesModule } from './modules/roles/roles.module';
 import { SettingsModule } from './modules/settings/settings.module';
 import { UsersModule } from './modules/users/users.module';
 
+import { ClientsModule } from './modules/clients/clients.module';
+import { SuppliersModule } from './modules/suppliers/suppliers.module';
+import { ProjectsModule } from './modules/projects/projects.module';
+import { ServicesModule } from './modules/services/services.module';
+import { QuotationsModule } from './modules/quotations/quotations.module';
+import { WorkOrdersModule } from './modules/work-orders/work-orders.module';
+import { FinanceModule } from './modules/finance/finance.module';
+
 @Module({
   imports: [
     CoreModule,
@@ -31,6 +39,13 @@ import { UsersModule } from './modules/users/users.module';
     SettingsModule,
     DashboardModule,
     HealthModule,
+    ClientsModule,
+    SuppliersModule,
+    ProjectsModule,
+    ServicesModule,
+    QuotationsModule,
+    WorkOrdersModule,
+    FinanceModule,
   ],
   providers: [
     // Orden de evaluación: límite de tasa → CSRF → autenticación → autorización RBAC.
