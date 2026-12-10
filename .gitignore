@@ -17,3 +17,5 @@ playwright-report/
 *.pfx
 infrastructure/nginx/certs/
 backups/
+apps/web/next-env.d.ts
+*.tsbuildinfo
