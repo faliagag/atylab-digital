@@ -46,6 +46,8 @@ pnpm --filter @atylab/web dev                          # http://localhost:3000
 
 Usuarios de demostración: `<rol>@demo.atylab.local` (contraseña `DEMO_PASSWORD`, por defecto `Demo#Atylab2026`). **Nunca** ejecutar la semilla demo en producción (se niega a hacerlo).
 
+Contenido de demostración (clientes, cotizaciones, OT, cobros, método de ejemplo, muestras y ensayos ficticios marcados "(demo)"): con la API levantada, `SEED_ADMIN_PASSWORD=... pnpm demo:content`. Se carga a través de la API, respetando reglas, permisos y bitácora, y es idempotente.
+
 ## Pruebas
 
 ```bash
