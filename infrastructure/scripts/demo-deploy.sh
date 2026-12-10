@@ -10,7 +10,11 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 [ -f .env ] || { echo "Falta .env (copie .env.demo.example)"; exit 1; }
-set -a; . ./.env; set +a
+# Lee sólo las variables que usa este script (el .env no se ejecuta como shell).
+envget() { { grep -E "^$1=" .env || true; } | tail -n 1 | cut -d= -f2- | sed -E 's/[[:space:]]+#.*$//; s/^"(.*)"$/\1/'; }
+for v in DEMO_HOST LETSENCRYPT_EMAIL DEMO_PASSWORD DEMO_WEB_PORT DEMO_API_PORT; do
+  val="$(envget "$v")"; if [ -n "$val" ]; then export "$v=$val"; fi
+done
 : "${DEMO_HOST:?Defina DEMO_HOST en .env}"
 AAPANEL=false; [ "${1:-}" = "--aapanel" ] && AAPANEL=true
 $AAPANEL || : "${LETSENCRYPT_EMAIL:?Defina LETSENCRYPT_EMAIL en .env}"
