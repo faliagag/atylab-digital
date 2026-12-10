@@ -41,8 +41,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
                 .map((item) => {
                   const Icon = NAV_ICONS[item.icon];
                   const enabled = IMPLEMENTED_MODULES.has(item.key);
-                  const active =
-                    item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
+                  const active = pathname.startsWith(item.href);
                   const content = (
                     <span
                       className={cn(

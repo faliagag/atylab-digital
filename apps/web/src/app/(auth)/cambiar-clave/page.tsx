@@ -19,7 +19,7 @@ export default function ForcedChangePasswordPage() {
         onDone={async () => {
           toast.success('Contraseña actualizada');
           await qc.invalidateQueries({ queryKey: ['me'] });
-          router.replace('/');
+          router.replace('/inicio');
         }}
       />
     </div>

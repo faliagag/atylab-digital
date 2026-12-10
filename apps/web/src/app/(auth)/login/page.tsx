@@ -43,7 +43,7 @@ function LoginForm() {
 
   function done(user: Me) {
     qc.setQueryData(['me'], user);
-    router.replace(user.mustChangePassword ? '/cambiar-clave' : '/');
+    router.replace(user.mustChangePassword ? '/cambiar-clave' : '/inicio');
   }
 
   async function onLogin(values: z.infer<typeof loginSchema>) {

@@ -11,7 +11,7 @@ export interface NavItem {
 
 /** Menú lateral (sección 5.3). Sólo se muestran los ítems para los que el usuario tiene permiso "ver". */
 export const NAVIGATION: NavItem[] = [
-  { key: 'inicio', label: 'Inicio', href: '/', icon: 'LayoutDashboard', group: 'General' },
+  { key: 'inicio', label: 'Inicio', href: '/inicio', icon: 'LayoutDashboard', group: 'General' },
   {
     key: 'administracion',
     label: 'Administración',

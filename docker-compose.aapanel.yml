@@ -1,0 +1,25 @@
+# =============================================================================
+# ATYLAB DIGITAL — Demo en un servidor con aaPanel.
+# aaPanel ya ocupa los puertos 80/443 con su propio Nginx y emite el certificado TLS,
+# así que aquí NO se levanta el Nginx del proyecto: web y API quedan sólo en 127.0.0.1
+# y el sitio de aaPanel hace de proxy inverso (ver docs/installation/DEMO.md).
+# Uso: infrastructure/scripts/demo-deploy.sh --aapanel
+# =============================================================================
+services:
+  nginx:
+    profiles: [disabled]
+
+  # Sin almacenamiento de objetos en la demo (ningún módulo lo usa todavía).
+  minio:
+    profiles: [storage]
+
+  web:
+    ports: ['127.0.0.1:${DEMO_WEB_PORT:-3010}:3000']
+
+  api:
+    ports: ['127.0.0.1:${DEMO_API_PORT:-4010}:4000']
+
+  migrate:
+    networks: [data, edge]
+    environment:
+      ALLOW_DEMO_SEED: 'true'

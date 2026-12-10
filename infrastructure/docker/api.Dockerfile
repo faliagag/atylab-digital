@@ -11,7 +11,9 @@ COPY packages ./packages
 COPY apps/api ./apps/api
 COPY prisma ./prisma
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile --filter @atylab/api...
-RUN pnpm --filter "./packages/*" build && pnpm --filter @atylab/api build
+# prisma generate no se conecta; sólo exige que la variable exista durante la compilación.
+RUN DATABASE_MIGRATION_URL=postgresql://build:build@localhost:5432/build \
+    pnpm --filter "@atylab/api^..." build && DATABASE_MIGRATION_URL=postgresql://build:build@localhost:5432/build pnpm --filter @atylab/api build
 RUN pnpm --filter @atylab/api deploy --prod --legacy /out \
  && cp -r apps/api/dist /out/dist
 

@@ -14,7 +14,8 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
     "prisma:seed": "tsx src/database/seed.ts",
-    "prisma:seed:demo": "tsx src/database/seed-demo.ts"
+    "prisma:seed:demo": "tsx src/database/seed-demo.ts",
+    "demo:content": "tsx src/database/seed-demo-content.ts"
   },
   "dependencies": {
     "@atylab/permissions": "workspace:*",

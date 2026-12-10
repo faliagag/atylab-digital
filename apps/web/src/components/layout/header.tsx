@@ -34,9 +34,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function useBreadcrumbs() {
   const pathname = usePathname();
   const parts = pathname.split('/').filter(Boolean);
-  const crumbs: { label: string; href: string }[] = [{ label: 'Inicio', href: '/' }];
+  const crumbs: { label: string; href: string }[] = [{ label: 'Inicio', href: '/inicio' }];
   let href = '';
   for (const p of parts) {
+    if (p === 'inicio') continue;
     href += `/${p}`;
     const nav = NAVIGATION.find((n) => n.href === href);
     crumbs.push({
