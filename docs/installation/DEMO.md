@@ -19,8 +19,16 @@ Usa su propia base de datos con **datos ficticios**. No es el ambiente productiv
 ## Despliegue
 
 ```bash
-git clone https://github.com/faliagag/atylab-digital.git && cd atylab-digital
-cp .env.demo.example .env   # completar secretos, LETSENCRYPT_EMAIL y DEMO_PASSWORD
+# 1. Docker (si no está instalado)
+curl -fsSL https://get.docker.com | sh
+
+# 2. Código (repositorio privado: GitHub pide usuario y un token personal como clave)
+git clone -b feature/demo https://github.com/faliagag/atylab-digital.git && cd atylab-digital
+
+# 3. Secretos aleatorios en .env (muestra las claves de ingreso al terminar)
+infrastructure/scripts/demo-init-env.sh su-correo@dominio.cl
+
+# 4. Despliegue
 infrastructure/scripts/demo-deploy.sh
 ```
 
