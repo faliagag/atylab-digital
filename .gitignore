@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.next/
+coverage/
+.turbo/
+*.log
+.env
+.env.*
+!.env.example
+apps/api/src/generated/
+test-results/
+playwright-report/
+# Nunca versionar certificados ni claves
+*.pem
+*.key
+*.p12
+*.pfx
+infrastructure/nginx/certs/
+backups/
