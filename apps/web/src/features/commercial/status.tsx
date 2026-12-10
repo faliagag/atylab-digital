@@ -1,0 +1,40 @@
+import { Badge } from '@/components/ui/badge';
+
+type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'primary';
+const MAP: Record<string, [string, Tone]> = {
+  // Cotizaciones
+  BORRADOR: ['Borrador', 'neutral'],
+  ENVIADA: ['Enviada', 'info'],
+  APROBADA: ['Aprobada', 'success'],
+  RECHAZADA: ['Rechazada', 'danger'],
+  ANULADA: ['Anulada', 'danger'],
+  CONVERTIDA: ['Convertida en OT', 'primary'],
+  // OT
+  PENDIENTE_APROBACION: ['Pendiente de aprobación', 'warning'],
+  EN_EJECUCION: ['En ejecución', 'info'],
+  EN_REVISION: ['En revisión', 'warning'],
+  FINALIZADA: ['Finalizada', 'success'],
+  CERRADA: ['Cerrada', 'primary'],
+  // Ítems OT
+  PENDIENTE: ['Pendiente', 'neutral'],
+  EN_PROCESO: ['En proceso', 'info'],
+  COMPLETADO: ['Completado', 'success'],
+  ANULADO: ['Anulado', 'danger'],
+  // Cobro
+  EMITIDA: ['Emitida', 'info'],
+  PAGADA_PARCIAL: ['Pago parcial', 'warning'],
+  PAGADA: ['Pagada', 'success'],
+  // Maestros
+  ACTIVO: ['Activo', 'success'],
+  INACTIVO: ['Inactivo', 'neutral'],
+  PLANIFICADA: ['Planificada', 'neutral'],
+  ACTIVA: ['Activa', 'success'],
+  SUSPENDIDA: ['Suspendida', 'warning'],
+};
+
+export const STATUS_LABEL = (s: string) => MAP[s]?.[0] ?? s;
+
+export function StatusPill({ status }: { status: string }) {
+  const [label, tone] = MAP[status] ?? [status, 'neutral'];
+  return <Badge tone={tone}>{label}</Badge>;
+}

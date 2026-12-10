@@ -3,6 +3,12 @@ import { MODULES, NAVIGATION, type ModuleKey } from '@atylab/permissions';
 /** Módulos con pantallas operativas en esta versión. El resto se muestra deshabilitado con su fase. */
 export const IMPLEMENTED_MODULES = new Set<ModuleKey>([
   'inicio',
+  'administracion',
+  'comercial',
+  'clientes',
+  'obras',
+  'ordenes_trabajo',
+  'finanzas',
   'usuarios',
   'bitacora',
   'configuracion',

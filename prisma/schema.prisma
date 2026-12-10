@@ -46,6 +46,7 @@ model Organization {
 
   users    User[]
   branches Branch[]
+  client   Client?
 
   @@index([kind])
   @@map("organizations")
@@ -69,6 +70,7 @@ model Branch {
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   users        UserBranch[]
+  workOrders   WorkOrder[]
 
   @@index([organizationId])
   @@map("branches")
@@ -94,42 +96,45 @@ enum UserType {
 }
 
 model User {
-  id                 String     @id @default(uuid()) @db.Uuid
-  organizationId     String     @map("organization_id") @db.Uuid
-  type               UserType   @default(INTERNO)
-  email              String     @unique @db.VarChar(254)
-  fullName           String     @map("full_name") @db.VarChar(160)
-  rut                String?    @unique @db.VarChar(12)
-  phone              String?    @db.VarChar(30)
-  position           String?    @db.VarChar(120)
-  status             UserStatus @default(ACTIVO)
-  passwordHash       String     @map("password_hash")
-  passwordChangedAt  DateTime?  @map("password_changed_at") @db.Timestamptz(6)
-  mustChangePassword Boolean    @default(false) @map("must_change_password")
-  mfaEnabled         Boolean    @default(false) @map("mfa_enabled")
+  id                  String     @id @default(uuid()) @db.Uuid
+  organizationId      String     @map("organization_id") @db.Uuid
+  type                UserType   @default(INTERNO)
+  email               String     @unique @db.VarChar(254)
+  fullName            String     @map("full_name") @db.VarChar(160)
+  rut                 String?    @unique @db.VarChar(12)
+  phone               String?    @db.VarChar(30)
+  position            String?    @db.VarChar(120)
+  status              UserStatus @default(ACTIVO)
+  passwordHash        String     @map("password_hash")
+  passwordChangedAt   DateTime?  @map("password_changed_at") @db.Timestamptz(6)
+  mustChangePassword  Boolean    @default(false) @map("must_change_password")
+  mfaEnabled          Boolean    @default(false) @map("mfa_enabled")
   /// Secreto TOTP cifrado con AES-256-GCM (clave MFA_ENCRYPTION_KEY). Nunca en texto plano.
-  mfaSecretEnc       String?    @map("mfa_secret_enc")
-  mfaPendingSecretEnc String?   @map("mfa_pending_secret_enc")
-  failedLoginCount   Int        @default(0) @map("failed_login_count")
-  lockedUntil        DateTime?  @map("locked_until") @db.Timestamptz(6)
-  lastLoginAt        DateTime?  @map("last_login_at") @db.Timestamptz(6)
-  blockedReason      String?    @map("blocked_reason") @db.VarChar(500)
-  version            Int        @default(1)
-  createdById        String?    @map("created_by_id") @db.Uuid
-  createdAt          DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt          DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+  mfaSecretEnc        String?    @map("mfa_secret_enc")
+  mfaPendingSecretEnc String?    @map("mfa_pending_secret_enc")
+  failedLoginCount    Int        @default(0) @map("failed_login_count")
+  lockedUntil         DateTime?  @map("locked_until") @db.Timestamptz(6)
+  lastLoginAt         DateTime?  @map("last_login_at") @db.Timestamptz(6)
+  blockedReason       String?    @map("blocked_reason") @db.VarChar(500)
+  version             Int        @default(1)
+  createdById         String?    @map("created_by_id") @db.Uuid
+  createdAt           DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  organization      Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  createdBy         User?             @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  createdUsers      User[]            @relation("UserCreatedBy")
-  roles             UserRole[]        @relation("UserRoles")
-  assignedRoles     UserRole[]        @relation("UserRoleAssignedBy")
-  branches          UserBranch[]
-  sessions          Session[]
-  loginEvents       LoginEvent[]
-  auditLogs         AuditLog[]
-  mfaRecoveryCodes  MfaRecoveryCode[]
-  settingsUpdated   SystemSetting[]
+  organization          Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  createdBy             User?             @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdUsers          User[]            @relation("UserCreatedBy")
+  roles                 UserRole[]        @relation("UserRoles")
+  assignedRoles         UserRole[]        @relation("UserRoleAssignedBy")
+  branches              UserBranch[]
+  sessions              Session[]
+  loginEvents           LoginEvent[]
+  auditLogs             AuditLog[]
+  mfaRecoveryCodes      MfaRecoveryCode[]
+  settingsUpdated       SystemSetting[]
+  projectsResponsible   Project[]         @relation("ProjectResponsible")
+  quotationsCreated     Quotation[]       @relation("QuotationCreatedBy")
+  workOrdersResponsible WorkOrder[]       @relation("WorkOrderResponsible")
 
   @@index([organizationId])
   @@index([status])
@@ -331,4 +336,463 @@ model SystemSetting {
   updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
 
   @@map("system_settings")
+}
+
+// =============================================================================
+// FASE 2 — ADMINISTRACIÓN Y COMERCIAL
+// =============================================================================
+
+/// Correlativos por tipo y año (folios ATY-OT-2026-0001, etc.). Se incrementan con bloqueo de fila.
+model DocumentSequence {
+  key  String @db.VarChar(20)
+  year Int
+  last Int    @default(0)
+
+  @@id([key, year])
+  @@map("document_sequences")
+}
+
+enum RecordStatus {
+  ACTIVO
+  INACTIVO
+
+  @@map("record_status")
+}
+
+model Client {
+  id               String       @id @default(uuid()) @db.Uuid
+  organizationId   String       @unique @map("organization_id") @db.Uuid
+  rut              String       @unique @db.VarChar(12)
+  legalName        String       @map("legal_name") @db.VarChar(200)
+  tradeName        String?      @map("trade_name") @db.VarChar(200)
+  businessActivity String?      @map("business_activity") @db.VarChar(200)
+  address          String?      @db.VarChar(200)
+  commune          String?      @db.VarChar(80)
+  city             String?      @db.VarChar(80)
+  region           String?      @db.VarChar(80)
+  country          String       @default("Chile") @db.VarChar(60)
+  phone            String?      @db.VarChar(30)
+  email            String?      @db.VarChar(254)
+  website          String?      @db.VarChar(200)
+  status           RecordStatus @default(ACTIVO)
+  notes            String?      @db.VarChar(2000)
+  version          Int          @default(1)
+  createdById      String?      @map("created_by_id") @db.Uuid
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  contacts     ClientContact[]
+  projects     Project[]
+  quotations   Quotation[]
+  workOrders   WorkOrder[]
+  invoices     Invoice[]
+  payments     Payment[]
+
+  @@index([legalName])
+  @@index([status])
+  @@map("clients")
+}
+
+model ClientContact {
+  id        String   @id @default(uuid()) @db.Uuid
+  clientId  String   @map("client_id") @db.Uuid
+  fullName  String   @map("full_name") @db.VarChar(160)
+  position  String?  @db.VarChar(120)
+  email     String?  @db.VarChar(254)
+  phone     String?  @db.VarChar(30)
+  isPrimary Boolean  @default(false) @map("is_primary")
+  active    Boolean  @default(true)
+  notes     String?  @db.VarChar(500)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  client     Client      @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  quotations Quotation[]
+
+  @@index([clientId])
+  @@map("client_contacts")
+}
+
+model Supplier {
+  id           String       @id @default(uuid()) @db.Uuid
+  rut          String       @unique @db.VarChar(12)
+  legalName    String       @map("legal_name") @db.VarChar(200)
+  tradeName    String?      @map("trade_name") @db.VarChar(200)
+  services     String?      @db.VarChar(1000)
+  contactName  String?      @map("contact_name") @db.VarChar(160)
+  contactEmail String?      @map("contact_email") @db.VarChar(254)
+  contactPhone String?      @map("contact_phone") @db.VarChar(30)
+  address      String?      @db.VarChar(200)
+  /// Datos bancarios cifrados (AES-256-GCM). Sólo visibles con permiso administracion:administrar.
+  bankDataEnc  String?      @map("bank_data_enc")
+  status       RecordStatus @default(ACTIVO)
+  notes        String?      @db.VarChar(2000)
+  version      Int          @default(1)
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([legalName])
+  @@map("suppliers")
+}
+
+enum ProjectStatus {
+  PLANIFICADA
+  ACTIVA
+  SUSPENDIDA
+  FINALIZADA
+  ANULADA
+
+  @@map("project_status")
+}
+
+/// Obras y proyectos de los clientes.
+model Project {
+  id            String        @id @default(uuid()) @db.Uuid
+  code          String        @unique @db.VarChar(20)
+  name          String        @db.VarChar(200)
+  clientId      String        @map("client_id") @db.Uuid
+  principal     String?       @db.VarChar(200) // mandante
+  contractor    String?       @db.VarChar(200)
+  address       String?       @db.VarChar(200)
+  commune       String?       @db.VarChar(80)
+  region        String?       @db.VarChar(80)
+  responsibleId String?       @map("responsible_id") @db.Uuid
+  startDate     DateTime?     @map("start_date") @db.Date
+  endDate       DateTime?     @map("end_date") @db.Date
+  status        ProjectStatus @default(ACTIVA)
+  notes         String?       @db.VarChar(2000)
+  version       Int           @default(1)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  client      Client      @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  responsible User?       @relation("ProjectResponsible", fields: [responsibleId], references: [id], onDelete: SetNull)
+  quotations  Quotation[]
+  workOrders  WorkOrder[]
+
+  @@index([clientId])
+  @@index([status])
+  @@map("projects")
+}
+
+/// Catálogo configurable de servicios y ensayos ofrecidos.
+model ServiceCatalog {
+  id                   String       @id @default(uuid()) @db.Uuid
+  code                 String       @unique @db.VarChar(30)
+  name                 String       @db.VarChar(200)
+  description          String?      @db.VarChar(2000)
+  category             String       @db.VarChar(80)
+  unit                 String       @db.VarChar(30)
+  estimatedDays        Int?         @map("estimated_days")
+  /// Referencia al método/norma; se vinculará al catálogo de métodos versionados en la Fase 3.
+  methodReference      String?      @map("method_reference") @db.VarChar(200)
+  requirements         String?      @db.VarChar(2000)
+  commercialConditions String?      @map("commercial_conditions") @db.VarChar(2000)
+  status               RecordStatus @default(ACTIVO)
+  version              Int          @default(1)
+  createdAt            DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  prices         ServicePrice[]
+  quotationItems QuotationItem[]
+  workOrderItems WorkOrderItem[]
+
+  @@index([category])
+  @@map("service_catalog")
+}
+
+/// Historial de precios (CLP, neto). Inmutable: un cambio de precio crea un registro nuevo.
+model ServicePrice {
+  id          String   @id @default(uuid()) @db.Uuid
+  serviceId   String   @map("service_id") @db.Uuid
+  price       Decimal  @db.Decimal(14, 0)
+  validFrom   DateTime @map("valid_from") @db.Date
+  createdById String?  @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  service ServiceCatalog @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+
+  @@index([serviceId, validFrom])
+  @@map("service_prices")
+}
+
+enum QuotationStatus {
+  BORRADOR
+  ENVIADA
+  APROBADA
+  RECHAZADA
+  ANULADA
+  CONVERTIDA
+
+  @@map("quotation_status")
+}
+
+model Quotation {
+  id             String          @id @default(uuid()) @db.Uuid
+  folio          String          @unique @db.VarChar(30)
+  clientId       String          @map("client_id") @db.Uuid
+  projectId      String?         @map("project_id") @db.Uuid
+  contactId      String?         @map("contact_id") @db.Uuid
+  status         QuotationStatus @default(BORRADOR)
+  currentVersion Int             @default(1) @map("current_version")
+  validUntil     DateTime        @map("valid_until") @db.Date
+  decidedAt      DateTime?       @map("decided_at") @db.Timestamptz(6)
+  decidedById    String?         @map("decided_by_id") @db.Uuid
+  decisionNote   String?         @map("decision_note") @db.VarChar(1000)
+  sentAt         DateTime?       @map("sent_at") @db.Timestamptz(6)
+  version        Int             @default(1)
+  createdById    String?         @map("created_by_id") @db.Uuid
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  client    Client             @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  project   Project?           @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  contact   ClientContact?     @relation(fields: [contactId], references: [id], onDelete: Restrict)
+  createdBy User?              @relation("QuotationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  versions  QuotationVersion[]
+  workOrder WorkOrder?
+
+  @@index([clientId])
+  @@index([status])
+  @@map("quotations")
+}
+
+/// Cada versión de una cotización conserva sus ítems y totales. Las versiones anteriores no se modifican.
+model QuotationVersion {
+  id            String   @id @default(uuid()) @db.Uuid
+  quotationId   String   @map("quotation_id") @db.Uuid
+  number        Int
+  subtotal      Decimal  @db.Decimal(14, 0)
+  discountTotal Decimal  @map("discount_total") @db.Decimal(14, 0)
+  net           Decimal  @db.Decimal(14, 0)
+  taxRate       Decimal  @map("tax_rate") @db.Decimal(5, 4)
+  tax           Decimal  @db.Decimal(14, 0)
+  total         Decimal  @db.Decimal(14, 0)
+  conditions    String?  @db.VarChar(4000)
+  notes         String?  @db.VarChar(2000)
+  changeReason  String?  @map("change_reason") @db.VarChar(500)
+  createdById   String?  @map("created_by_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  quotation Quotation       @relation(fields: [quotationId], references: [id], onDelete: Restrict)
+  items     QuotationItem[]
+
+  @@unique([quotationId, number])
+  @@map("quotation_versions")
+}
+
+model QuotationItem {
+  id          String  @id @default(uuid()) @db.Uuid
+  versionId   String  @map("version_id") @db.Uuid
+  position    Int
+  serviceId   String? @map("service_id") @db.Uuid
+  description String  @db.VarChar(500)
+  unit        String  @db.VarChar(30)
+  quantity    Decimal @db.Decimal(12, 3)
+  unitPrice   Decimal @map("unit_price") @db.Decimal(14, 0)
+  discountPct Decimal @default(0) @map("discount_pct") @db.Decimal(5, 2)
+  lineTotal   Decimal @map("line_total") @db.Decimal(14, 0)
+
+  version QuotationVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  service ServiceCatalog?  @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+
+  @@index([versionId])
+  @@map("quotation_items")
+}
+
+enum WorkOrderStatus {
+  BORRADOR
+  PENDIENTE_APROBACION
+  APROBADA
+  EN_EJECUCION
+  EN_REVISION
+  FINALIZADA
+  CERRADA
+  ANULADA
+
+  @@map("work_order_status")
+}
+
+enum WorkOrderItemStatus {
+  PENDIENTE
+  EN_PROCESO
+  COMPLETADO
+  ANULADO
+
+  @@map("work_order_item_status")
+}
+
+model WorkOrder {
+  id                   String          @id @default(uuid()) @db.Uuid
+  folio                String          @unique @db.VarChar(30)
+  clientId             String          @map("client_id") @db.Uuid
+  projectId            String?         @map("project_id") @db.Uuid
+  quotationId          String?         @unique @map("quotation_id") @db.Uuid
+  branchId             String?         @map("branch_id") @db.Uuid
+  responsibleId        String?         @map("responsible_id") @db.Uuid
+  status               WorkOrderStatus @default(BORRADOR)
+  description          String?         @db.VarChar(2000)
+  plannedStart         DateTime?       @map("planned_start") @db.Date
+  plannedEnd           DateTime?       @map("planned_end") @db.Date
+  startedAt            DateTime?       @map("started_at") @db.Timestamptz(6)
+  finishedAt           DateTime?       @map("finished_at") @db.Timestamptz(6)
+  closedAt             DateTime?       @map("closed_at") @db.Timestamptz(6)
+  closeExceptionReason String?         @map("close_exception_reason") @db.VarChar(1000)
+  closeExceptionById   String?         @map("close_exception_by_id") @db.Uuid
+  net                  Decimal         @default(0) @db.Decimal(14, 0)
+  version              Int             @default(1)
+  createdById          String?         @map("created_by_id") @db.Uuid
+  createdAt            DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  client      Client                   @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  project     Project?                 @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  quotation   Quotation?               @relation(fields: [quotationId], references: [id], onDelete: Restrict)
+  branch      Branch?                  @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  responsible User?                    @relation("WorkOrderResponsible", fields: [responsibleId], references: [id], onDelete: SetNull)
+  items       WorkOrderItem[]
+  history     WorkOrderStatusHistory[]
+  invoices    Invoice[]
+
+  @@index([clientId])
+  @@index([status])
+  @@index([branchId])
+  @@map("work_orders")
+}
+
+model WorkOrderItem {
+  id          String              @id @default(uuid()) @db.Uuid
+  workOrderId String              @map("work_order_id") @db.Uuid
+  position    Int
+  serviceId   String?             @map("service_id") @db.Uuid
+  description String              @db.VarChar(500)
+  unit        String              @db.VarChar(30)
+  quantity    Decimal             @db.Decimal(12, 3)
+  unitPrice   Decimal             @map("unit_price") @db.Decimal(14, 0)
+  lineTotal   Decimal             @map("line_total") @db.Decimal(14, 0)
+  status      WorkOrderItemStatus @default(PENDIENTE)
+
+  workOrder WorkOrder       @relation(fields: [workOrderId], references: [id], onDelete: Restrict)
+  service   ServiceCatalog? @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+
+  @@index([workOrderId])
+  @@map("work_order_items")
+}
+
+/// Historial de cambios de estado de la OT (complementa la bitácora general).
+model WorkOrderStatusHistory {
+  id          String           @id @default(uuid()) @db.Uuid
+  workOrderId String           @map("work_order_id") @db.Uuid
+  fromStatus  WorkOrderStatus? @map("from_status")
+  toStatus    WorkOrderStatus  @map("to_status")
+  reason      String?          @db.VarChar(1000)
+  changedById String?          @map("changed_by_id") @db.Uuid
+  changedAt   DateTime         @default(now()) @map("changed_at") @db.Timestamptz(6)
+
+  workOrder WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Restrict)
+
+  @@index([workOrderId, changedAt])
+  @@map("work_order_status_history")
+}
+
+enum InvoiceStatus {
+  BORRADOR
+  EMITIDA
+  PAGADA_PARCIAL
+  PAGADA
+  ANULADA
+
+  @@map("invoice_status")
+}
+
+/// Documento de cobro interno. NO es un documento tributario electrónico (DTE): el número
+/// SII se registra sólo cuando el DTE fue emitido por un sistema/proveedor autorizado.
+model Invoice {
+  id           String        @id @default(uuid()) @db.Uuid
+  folio        String        @unique @db.VarChar(30)
+  clientId     String        @map("client_id") @db.Uuid
+  workOrderId  String?       @map("work_order_id") @db.Uuid
+  status       InvoiceStatus @default(BORRADOR)
+  issueDate    DateTime?     @map("issue_date") @db.Date
+  dueDate      DateTime?     @map("due_date") @db.Date
+  dteType      Int?          @map("dte_type") // 33 factura afecta, 34 exenta (informativo)
+  dteNumber    String?       @map("dte_number") @db.VarChar(20)
+  net          Decimal       @db.Decimal(14, 0)
+  taxRate      Decimal       @map("tax_rate") @db.Decimal(5, 4)
+  tax          Decimal       @db.Decimal(14, 0)
+  total        Decimal       @db.Decimal(14, 0)
+  paid         Decimal       @default(0) @db.Decimal(14, 0)
+  notes        String?       @db.VarChar(2000)
+  cancelReason String?       @map("cancel_reason") @db.VarChar(500)
+  version      Int           @default(1)
+  createdById  String?       @map("created_by_id") @db.Uuid
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  client      Client              @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  workOrder   WorkOrder?          @relation(fields: [workOrderId], references: [id], onDelete: Restrict)
+  items       InvoiceItem[]
+  allocations PaymentAllocation[]
+
+  @@index([clientId, status])
+  @@index([dueDate])
+  @@map("invoices")
+}
+
+model InvoiceItem {
+  id          String  @id @default(uuid()) @db.Uuid
+  invoiceId   String  @map("invoice_id") @db.Uuid
+  position    Int
+  description String  @db.VarChar(500)
+  quantity    Decimal @db.Decimal(12, 3)
+  unitPrice   Decimal @map("unit_price") @db.Decimal(14, 0)
+  lineTotal   Decimal @map("line_total") @db.Decimal(14, 0)
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+
+  @@index([invoiceId])
+  @@map("invoice_items")
+}
+
+enum PaymentMethod {
+  TRANSFERENCIA
+  CHEQUE
+  EFECTIVO
+  TARJETA
+  OTRO
+
+  @@map("payment_method")
+}
+
+model Payment {
+  id          String        @id @default(uuid()) @db.Uuid
+  clientId    String        @map("client_id") @db.Uuid
+  paidAt      DateTime      @map("paid_at") @db.Date
+  amount      Decimal       @db.Decimal(14, 0)
+  method      PaymentMethod
+  reference   String?       @db.VarChar(120)
+  notes       String?       @db.VarChar(1000)
+  createdById String?       @map("created_by_id") @db.Uuid
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  client      Client              @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  allocations PaymentAllocation[]
+
+  @@index([clientId, paidAt])
+  @@map("payments")
+}
+
+model PaymentAllocation {
+  id        String  @id @default(uuid()) @db.Uuid
+  paymentId String  @map("payment_id") @db.Uuid
+  invoiceId String  @map("invoice_id") @db.Uuid
+  amount    Decimal @db.Decimal(14, 0)
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+
+  @@unique([paymentId, invoiceId])
+  @@index([invoiceId])
+  @@map("payment_allocations")
 }

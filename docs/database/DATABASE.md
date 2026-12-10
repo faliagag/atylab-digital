@@ -56,6 +56,13 @@ test_runs *─1 test_method_versions, *─1 test_calculation_versions, *─* equ
 reports *─* test_results (aprobados) ─1 document_versions ─* signature_events ─1 digital_certificates
 ```
 
+## Fase 2 implementada
+
+- Tablas: `document_sequences`, `clients`, `client_contacts`, `suppliers`, `projects`, `service_catalog`, `service_prices`, `quotations`, `quotation_versions`, `quotation_items`, `work_orders`, `work_order_items`, `work_order_status_history`, `invoices`, `invoice_items`, `payments`, `payment_allocations`.
+- Montos en `DECIMAL(14,0)` (CLP), cantidades `DECIMAL(12,3)`, descuentos `DECIMAL(5,2)`, tasas `DECIMAL(5,4)`.
+- Triggers: `service_prices` y `work_order_status_history` no admiten UPDATE/DELETE; `quotation_versions` no admite DELETE. CHECK de montos no negativos y fechas coherentes.
+- `contracts` y `client_users` se difieren a las fases que los usan (portal de clientes, Fase 8).
+
 ## Migraciones y semillas
 
 - Crear migración (desarrollo): `pnpm db:migrate` (usa `DATABASE_MIGRATION_URL`).
