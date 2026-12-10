@@ -377,18 +377,33 @@ describe('Fase 1 — Seguridad, RBAC y bitácora (integración con PostgreSQL)',
       // deshabilita el trigger y edita un registro. La cadena de hash debe delatarlo.
       const owner = new Client({ connectionString: process.env.TEST_DATABASE_MIGRATION_URL });
       await owner.connect();
-      try {
+      const tamper = async (sql: string, params: unknown[] = []) => {
         await owner.query('ALTER TABLE audit_logs DISABLE TRIGGER audit_logs_immutable');
-        await owner.query(
-          "UPDATE audit_logs SET reason = 'manipulado' WHERE sequence = (SELECT max(sequence) - 2 FROM audit_logs)",
+        try {
+          return await owner.query(sql, params);
+        } finally {
+          await owner.query('ALTER TABLE audit_logs ENABLE TRIGGER audit_logs_immutable');
+        }
+      };
+      try {
+        const target = await owner.query<{ sequence: string; reason: string | null }>(
+          'SELECT sequence, reason FROM audit_logs WHERE sequence = (SELECT max(sequence) - 2 FROM audit_logs)',
         );
-        await owner.query('ALTER TABLE audit_logs ENABLE TRIGGER audit_logs_immutable');
+        await tamper("UPDATE audit_logs SET reason = 'manipulado' WHERE sequence = $1", [
+          target.rows[0].sequence,
+        ]);
+        const v = await admin.get('/audit-logs/verify');
+        expect(v.body.valid).toBe(false);
+        expect(v.body.reason).toBe('Contenido alterado');
+        // Se restituye el valor original: la cadena vuelve a ser íntegra (la base de pruebas queda limpia).
+        await tamper('UPDATE audit_logs SET reason = $1 WHERE sequence = $2', [
+          target.rows[0].reason,
+          target.rows[0].sequence,
+        ]);
+        expect((await admin.get('/audit-logs/verify')).body.valid).toBe(true);
       } finally {
         await owner.end();
       }
-      const v = await admin.get('/audit-logs/verify');
-      expect(v.body.valid).toBe(false);
-      expect(v.body.reason).toBe('Contenido alterado');
     });
   });
 });

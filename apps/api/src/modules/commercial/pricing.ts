@@ -47,8 +47,10 @@ export function computeTotals(lines: PricingLine[], taxRate: Dec | string = IVA_
     const unitPrice = new D(l.unitPrice);
     const discountPct = new D(l.discountPct ?? 0);
     if (quantity.lte(0)) throw new Error('La cantidad debe ser mayor que cero');
-    if (unitPrice.isNegative() || !unitPrice.isInteger()) throw new Error('El precio unitario debe ser un entero no negativo (CLP)');
-    if (discountPct.isNegative() || discountPct.gt(100)) throw new Error('El descuento debe estar entre 0 y 100 %');
+    if (unitPrice.isNegative() || !unitPrice.isInteger())
+      throw new Error('El precio unitario debe ser un entero no negativo (CLP)');
+    if (discountPct.isNegative() || discountPct.gt(100))
+      throw new Error('El descuento debe estar entre 0 y 100 %');
     const gross = roundClp(quantity.mul(unitPrice));
     const lineTotal = roundClp(quantity.mul(unitPrice).mul(new D(100).minus(discountPct)).div(100));
     return { quantity, unitPrice, discountPct, gross, lineTotal };
@@ -56,5 +58,13 @@ export function computeTotals(lines: PricingLine[], taxRate: Dec | string = IVA_
   const subtotal = priced.reduce((a, l) => a.plus(l.gross), new D(0));
   const net = priced.reduce((a, l) => a.plus(l.lineTotal), new D(0));
   const tax = roundClp(net.mul(rate));
-  return { lines: priced, subtotal, discountTotal: subtotal.minus(net), net, taxRate: rate, tax, total: net.plus(tax) };
+  return {
+    lines: priced,
+    subtotal,
+    discountTotal: subtotal.minus(net),
+    net,
+    taxRate: rate,
+    tax,
+    total: net.plus(tax),
+  };
 }

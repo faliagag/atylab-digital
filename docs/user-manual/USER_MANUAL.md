@@ -1,4 +1,4 @@
-# Manual de usuario (Fase 1)
+# Manual de usuario (Fases 1 y 2)
 
 ## Ingreso
 
@@ -22,3 +22,28 @@
 ## Inicio
 
 Indicadores calculados con datos reales, según sus permisos.
+
+## Clientes y obras
+
+- **Clientes → Nuevo cliente:** el RUT se valida y no puede repetirse. En la ficha agregue contactos (marque uno como principal) y revise el historial de cotizaciones, OT y cobros.
+- **Obras → Nueva obra:** asocie la obra a un cliente; el código `ATY-OB-AAAA-NNNN` es automático.
+
+## Cotizaciones (Comercial)
+
+1. **Nueva cotización:** elija cliente, obra y contacto; agregue ítems del catálogo (toma el precio vigente) o fuera de catálogo.
+2. Cambiar el precio del catálogo, usar ítems fuera de catálogo o descuentos sobre el máximo configurado requiere un perfil con aprobación comercial.
+3. **Marcar como enviada** cuando la envíe al cliente. Luego registre **Aceptación** (con la referencia de la OC) o **Rechazo** (con motivo).
+4. Para cambiar una cotización enviada use **Nueva versión**: las versiones anteriores quedan guardadas.
+5. Una cotización aceptada se **convierte en OT**.
+
+## Órdenes de trabajo
+
+- Flujo: Borrador → Pendiente de aprobación → Aprobada → En ejecución → En revisión → Finalizada → Cerrada. Sólo se muestran los botones que su perfil puede ejecutar.
+- Registre el avance de cada ítem. Para cerrar, todos los ítems deben estar completados o anulados; si no, un perfil con aprobación global puede cerrar con **excepción** indicando el motivo.
+
+## Finanzas
+
+- Los documentos de cobro son **internos**: no reemplazan la factura electrónica. Emita la factura en el SII o en su proveedor y registre aquí el **folio DTE**.
+- Desde una OT aprobada use **Documento de cobro** para copiar sus ítems; luego **Emitir** con fechas de emisión y vencimiento.
+- **Registrar pago:** indique monto, medio y referencia, y aplíquelo a los documentos pendientes (botón "Aplicar a los más antiguos"). Lo no aplicado queda como saldo a favor.
+- **Cuentas por cobrar** muestra los saldos por cliente y antigüedad.

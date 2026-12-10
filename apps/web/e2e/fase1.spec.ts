@@ -10,6 +10,19 @@ const LAB = {
 };
 const shots = process.env.E2E_SCREENSHOTS;
 
+/** RUT válido y distinto en cada ejecución (la base de desarrollo conserva los usuarios creados). */
+function uniqueRut() {
+  const body = 10_000_000 + (Date.now() % 9_000_000);
+  let sum = 0;
+  let mul = 2;
+  for (const d of String(body).split('').reverse()) {
+    sum += Number(d) * mul;
+    mul = mul === 7 ? 2 : mul + 1;
+  }
+  const r = 11 - (sum % 11);
+  return `${body}-${r === 11 ? '0' : r === 10 ? 'K' : r}`;
+}
+
 test.describe('Fase 1 — plataforma base', () => {
   test('rechaza credenciales inválidas con mensaje en español', async ({ page }) => {
     await page.goto('/login');
@@ -46,7 +59,7 @@ test.describe('Fase 1 — plataforma base', () => {
     const email = `e2e.${Date.now()}@atylab.local`;
     await page.getByRole('dialog').getByLabel('Nombre completo').fill('Usuaria Prueba E2E');
     await page.getByRole('dialog').getByLabel('Correo electrónico').fill(email);
-    await page.getByLabel('RUT', { exact: true }).fill('11111111-1');
+    await page.getByLabel('RUT', { exact: true }).fill(uniqueRut());
     await page.getByRole('dialog').getByText('Laboratorista', { exact: true }).click();
     if (shots) await page.screenshot({ path: `${shots}/04-nuevo-usuario.png` });
     await page.getByRole('button', { name: 'Crear usuario' }).click();

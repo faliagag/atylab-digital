@@ -10,7 +10,12 @@ export interface ActionContext {
 }
 
 export function actionContext(req: AppRequest): ActionContext {
-  return { actor: req.user!, scope: req.permissionScope ?? 'propio', ip: clientIp(req), correlationId: req.correlationId };
+  return {
+    actor: req.user!,
+    scope: req.permissionScope ?? 'propio',
+    ip: clientIp(req),
+    correlationId: req.correlationId,
+  };
 }
 
 /** Datos de bitácora a partir del contexto. */

@@ -18,7 +18,16 @@ const EXTRA_CRUMBS: Record<string, string> = {
   roles: 'Roles y permisos',
   'mi-cuenta': 'Mi cuenta',
   sucursales: 'Sucursales',
+  cotizaciones: 'Cotizaciones',
+  nueva: 'Nueva',
+  documentos: 'Documentos de cobro',
 };
+/** Rutas intermedias sin página propia: el enlace apunta al listado del módulo. */
+const CRUMB_HREF: Record<string, string> = {
+  '/comercial/cotizaciones': '/comercial',
+  '/finanzas/documentos': '/finanzas',
+};
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function useBreadcrumbs() {
   const pathname = usePathname();
@@ -28,7 +37,10 @@ function useBreadcrumbs() {
   for (const p of parts) {
     href += `/${p}`;
     const nav = NAVIGATION.find((n) => n.href === href);
-    crumbs.push({ label: nav?.label ?? EXTRA_CRUMBS[p] ?? p, href });
+    crumbs.push({
+      label: nav?.label ?? EXTRA_CRUMBS[p] ?? (UUID.test(p) ? 'Detalle' : p),
+      href: CRUMB_HREF[href] ?? href,
+    });
   }
   return crumbs;
 }

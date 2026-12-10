@@ -1,6 +1,20 @@
 # Estado del desarrollo
 
-Última actualización: 10-12-2026 · Fase actual: **1 completada** → siguiente: **Fase 2**
+Última actualización: 10-12-2026 · Fase actual: **2 completada** → siguiente: **Fase 3 (laboratorio: muestras y ensayos)**
+
+## Fase 2 — Administración y comercial (implementado)
+
+- Migraciones `20261210102310_fase2_administracion_comercial` y `20261210102322_fase2_inmutabilidad` (precios y historial de estados de OT inmutables, versiones de cotización no eliminables, CHECK de montos y fechas).
+- Folios correlativos anuales transaccionales: `ATY-COT`, `ATY-OT`, `ATY-OB`, `ATY-COB` (`document_sequences`, sin duplicados bajo concurrencia).
+- **Clientes:** RUT validado y único, organización asociada (base del aislamiento del portal), contactos, historial comercial y de cambios.
+- **Proveedores:** ficha y datos bancarios cifrados AES-256-GCM; ver/registrar requiere `administracion:administrar` global y queda auditado.
+- **Obras:** código automático, mandante, constructora, responsable, cotizaciones y OT relacionadas.
+- **Catálogo de servicios:** historial de precios con fecha de vigencia (nuevo precio requiere `comercial:aprobar`); la norma/método la ingresa el laboratorio.
+- **Cotizaciones:** versionadas (las anteriores no cambian), totales con aritmética decimal (CLP entero, IVA 19 % o exenta), reglas de autorización (precio distinto al catálogo, ítems fuera de catálogo, descuento sobre `comercial.descuentoMaximoSinAprobacion`, por defecto 10 %), envío, aceptación (bloqueada si está vencida), rechazo, anulación con motivo y conversión a OT.
+- **Órdenes de trabajo:** creación manual o desde cotización, máquina de estados con permiso por transición, historial inmutable, avance por ítem, cierre bloqueado con ítems pendientes salvo excepción con aprobación global y motivo; visibilidad por alcance (global, sucursal, propio).
+- **Finanzas:** documentos de cobro internos (no DTE) desde OT o manuales, emisión, anulación sin pagos, registro del folio DTE emitido externamente (sin duplicados), pagos con aplicación a documentos y saldo a favor, cuentas por cobrar por antigüedad.
+- **Web:** pantallas de Administración (proveedores), Comercial (cotizaciones y catálogo), Clientes, Obras, Órdenes de trabajo y Finanzas con tablas paginadas, filtros, fichas, diálogos con motivo y acciones visibles sólo con permiso.
+- Diferido con fecha: PDF y envío por correo de cotizaciones (Fase 5, requiere motor PDF y SMTP). Módulo "Solicitudes" se reubica en Fase 3 junto con la recepción de muestras.
 
 ## Fase 1 — Funcionalidades implementadas
 
@@ -15,11 +29,12 @@
 
 | Suite                                                                                                                                                                         | Resultado |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| `@atylab/validation` (RUT, contraseñas, formatos)                                                                                                                             | 9/9 ✅    |
+| `@atylab/validation` (RUT, contraseñas, formatos)                                                                                                                             | 12/12 ✅  |
 | `@atylab/permissions` (catálogo, roles base, evaluación)                                                                                                                      | 9/9 ✅    |
-| API unitarias (TOTP vs RFC, AES-GCM, SHA-256, cadena de hash)                                                                                                                 | 10/10 ✅  |
+| API unitarias (TOTP, AES-GCM, cadena de hash, totales CLP/IVA, máquina de estados OT, antigüedad CxC)                                                                         | 20/20 ✅  |
 | API integración con PostgreSQL (auth, bloqueo, MFA, refresh, CSRF, RBAC, anti-escalamiento, aislamiento cliente, concurrencia, bitácora inmutable, detección de manipulación) | 21/21 ✅  |
-| Web E2E Playwright en Chrome (login inválido, flujo administrador, menú de laboratorista)                                                                                     | 3/3 ✅    |
+| API integración Fase 2 (folios, totales, autorizaciones, versiones, conversión, transiciones, cierre con excepción, alcance por sucursal, cobros, pagos, CxC, bitácora)       | 18/18 ✅  |
+| Web E2E Playwright en Chrome (Fase 1 + flujo cliente → cotización → OT → cobro → pago)                                                                                        | 4/4 ✅    |
 | Respaldo cifrado + restauración en base nueva (triggers incluidos)                                                                                                            | ✅ manual |
 
 ## Errores / pendientes conocidos

@@ -52,4 +52,31 @@ Códigos genéricos: `SOLICITUD_INVALIDA` (400), `NO_AUTENTICADO` (401), `ACCESO
 | `GET /dashboard/summary`                                                         | `inicio:ver`                                      | Indicadores reales según permisos                              |
 | `GET /health`                                                                    | público                                           | Estado de BD y Redis                                           |
 
-Los endpoints de las fases siguientes (`/clients`, `/samples`, `/signatures`, …) se documentan aquí al implementarse. No existen endpoints declarados sin lógica.
+## Endpoints implementados (Fase 2)
+
+| Método y ruta                                                                                      | Permiso                                          | Descripción                                                           |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------- |
+| `GET /clients` · `GET /clients/:id` · `GET /clients/:id/history`                                   | `clientes:ver`                                   | Listado (`q,status,region`), ficha con contactos, historial comercial |
+| `POST /clients` · `PATCH /clients/:id`                                                             | `clientes:crear` / `clientes:editar`             | RUT validado y único; crea la organización del cliente                |
+| `POST /clients/:id/contacts` · `PATCH /clients/:id/contacts/:contactId`                            | `clientes:editar`                                | Contactos (uno principal)                                             |
+| `GET/POST /suppliers` · `GET/PATCH /suppliers/:id`                                                 | `administracion:*`                               | Proveedores (sin datos bancarios en la respuesta)                     |
+| `GET/PUT /suppliers/:id/bank-data`                                                                 | `administracion:administrar` global              | Datos bancarios cifrados; la lectura queda en bitácora                |
+| `GET/POST /projects` · `GET/PATCH /projects/:id`                                                   | `obras:*`                                        | Obras (código `ATY-OB-AAAA-NNNN`)                                     |
+| `GET/POST /service-catalog` · `GET/PATCH /service-catalog/:id` · `GET /service-catalog/categories` | `comercial:*`                                    | Catálogo con precio vigente                                           |
+| `POST /service-catalog/:id/prices`                                                                 | `comercial:aprobar` global                       | Nuevo precio con fecha de vigencia (inmutable)                        |
+| `GET/POST /quotations` · `GET/PATCH /quotations/:id`                                               | `comercial:ver/crear/editar`                     | Cotizaciones (`ATY-COT`); edición sólo en borrador                    |
+| `POST /quotations/:id/send` · `/revise`                                                            | `comercial:editar`                               | Enviada · nueva versión con motivo                                    |
+| `POST /quotations/:id/approve` · `/reject`                                                         | `comercial:aprobar`                              | Aceptación (no vencida) · rechazo con motivo                          |
+| `POST /quotations/:id/cancel`                                                                      | `comercial:anular`                               | Anulación con motivo                                                  |
+| `POST /quotations/:id/convert`                                                                     | `ordenes_trabajo:crear`                          | Crea OT pendiente de aprobación                                       |
+| `GET/POST /work-orders` · `GET/PATCH /work-orders/:id`                                             | `ordenes_trabajo:*` (alcance aplicado)           | OT (`ATY-OT`); detalle incluye `allowedTransitions`                   |
+| `POST /work-orders/:id/transition`                                                                 | según transición (`editar`, `aprobar`, `anular`) | `{ to, reason?, closeException?, version }`                           |
+| `PATCH /work-orders/:id/items/:itemId`                                                             | `ordenes_trabajo:editar`                         | Avance de ítem                                                        |
+| `GET/POST /finance/invoices` · `GET/PATCH /finance/invoices/:id`                                   | `finanzas:*` global                              | Documentos de cobro internos (`ATY-COB`)                              |
+| `POST /finance/invoices/:id/issue` · `/cancel` · `/dte`                                            | `finanzas:aprobar` / `anular` / `editar` global  | Emitir · anular sin pagos · registrar folio DTE externo               |
+| `GET/POST /finance/payments`                                                                       | `finanzas:ver/crear` global                      | Pagos y aplicación a documentos                                       |
+| `GET /finance/receivables`                                                                         | `finanzas:ver` global                            | Cuentas por cobrar por antigüedad                                     |
+
+Códigos de negocio frecuentes: `ESTADO_INVALIDO`, `TRANSICION_INVALIDA`, `MOTIVO_REQUERIDO`, `ITEMS_PENDIENTES`, `COTIZACION_VENCIDA`, `SERVICIO_SIN_PRECIO`, `APLICACION_EXCEDE_SALDO`, `APLICACION_EXCEDE_PAGO`, `TIENE_PAGOS`, `DTE_DUPLICADO`.
+
+Los endpoints de las fases siguientes (`/samples`, `/signatures`, …) se documentan aquí al implementarse. No existen endpoints declarados sin lógica.

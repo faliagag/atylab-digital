@@ -46,7 +46,7 @@ export const MODULES = [
   { key: 'comercial', label: 'Comercial', actions: [...CRUD, 'aprobar', 'descargar'], phase: 2 },
   { key: 'clientes', label: 'Clientes', actions: CRUD, phase: 2 },
   { key: 'obras', label: 'Obras y proyectos', actions: CRUD, phase: 2 },
-  { key: 'solicitudes', label: 'Solicitudes', actions: [...CRUD, 'aprobar'], phase: 2 },
+  { key: 'solicitudes', label: 'Solicitudes', actions: [...CRUD, 'aprobar'], phase: 3 },
   { key: 'ordenes_trabajo', label: 'Órdenes de trabajo', actions: [...CRUD, 'aprobar'], phase: 2 },
   { key: 'laboratorio', label: 'Laboratorio', actions: ['ver', 'administrar'], phase: 3 },
   { key: 'muestras', label: 'Muestras', actions: [...CRUD, 'aprobar'], phase: 3 },

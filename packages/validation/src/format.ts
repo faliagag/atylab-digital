@@ -41,3 +41,21 @@ export function formatCLP(value: number | string | bigint): string {
     maximumFractionDigits: 0,
   }).format(n);
 }
+
+/**
+ * Fecha calendario (columnas DATE, sin hora) en DD-MM-AAAA. Se interpreta en UTC para no
+ * desplazar el día al convertir a hora de Chile.
+ */
+export function formatDay(value: Date | string | null | undefined): string {
+  if (!value) return '';
+  const s = typeof value === 'string' ? value : value.toISOString();
+  const [y, m, d] = s.slice(0, 10).split('-');
+  return `${d}-${m}-${y}`;
+}
+
+/** Fecha de hoy en Chile como AAAA-MM-DD (valor para inputs type=date). */
+export function todayIso(offsetDays = 0): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(
+    new Date(Date.now() + offsetDays * 86_400_000),
+  );
+}
