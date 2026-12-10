@@ -1,0 +1,27 @@
+{
+  "name": "atylab-digital",
+  "private": true,
+  "description": "ATYLAB DIGITAL — Plataforma LIMS, administrativa y de gestión de calidad ISO/IEC 17025",
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=22.0.0" },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:e2e": "turbo run test:e2e",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:generate": "pnpm --filter @atylab/api prisma:generate",
+    "db:migrate": "pnpm --filter @atylab/api prisma:migrate",
+    "db:deploy": "pnpm --filter @atylab/api prisma:deploy",
+    "db:seed": "pnpm --filter @atylab/api prisma:seed",
+    "db:seed:demo": "pnpm --filter @atylab/api prisma:seed:demo"
+  },
+  "devDependencies": {
+    "prettier": "3.6.2",
+    "turbo": "2.11.14",
+    "typescript": "5.9.3"
+  }
+}

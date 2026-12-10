@@ -1,0 +1,334 @@
+// =============================================================================
+// ATYLAB DIGITAL — Esquema de base de datos (PostgreSQL + Prisma)
+// -----------------------------------------------------------------------------
+// Convenciones:
+//  * Identificadores UUID (v4 generado por la aplicación/Prisma).
+//  * Tablas y columnas en snake_case (@@map / @map); modelos en PascalCase.
+//  * Fechas en UTC (timestamptz). La presentación se hace en America/Santiago.
+//  * Montos y mediciones en DECIMAL, nunca FLOAT.
+//  * Campo "version" para control de concurrencia optimista en entidades editables.
+//  * Este archivo crece por fases. Fase 1: dominio SEGURIDAD y ORGANIZACIONES base.
+//    El modelo completo de dominios está documentado en docs/database/DATABASE.md.
+// =============================================================================
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../apps/api/src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// -----------------------------------------------------------------------------
+// ORGANIZACIONES
+// -----------------------------------------------------------------------------
+
+enum OrganizationKind {
+  LABORATORIO // ATYLAB (organización propietaria)
+  CLIENTE // organizaciones de clientes con acceso al portal
+  PROVEEDOR
+
+  @@map("organization_kind")
+}
+
+/// Entidad legal. Base del aislamiento de datos: todo usuario pertenece a una organización.
+model Organization {
+  id        String           @id @default(uuid()) @db.Uuid
+  kind      OrganizationKind
+  rut       String?          @unique @db.VarChar(12)
+  legalName String           @map("legal_name") @db.VarChar(200)
+  tradeName String?          @map("trade_name") @db.VarChar(200)
+  active    Boolean          @default(true)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  users    User[]
+  branches Branch[]
+
+  @@index([kind])
+  @@map("organizations")
+}
+
+/// Sucursales / sedes del laboratorio. Base del alcance "sucursal" en permisos.
+model Branch {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  code           String   @unique @db.VarChar(20)
+  name           String   @db.VarChar(120)
+  address        String?  @db.VarChar(200)
+  commune        String?  @db.VarChar(80)
+  city           String?  @db.VarChar(80)
+  region         String?  @db.VarChar(80)
+  phone          String?  @db.VarChar(30)
+  active         Boolean  @default(true)
+  version        Int      @default(1)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  users        UserBranch[]
+
+  @@index([organizationId])
+  @@map("branches")
+}
+
+// -----------------------------------------------------------------------------
+// SEGURIDAD
+// -----------------------------------------------------------------------------
+
+enum UserStatus {
+  ACTIVO
+  INACTIVO // desactivado: no puede iniciar sesión, se conserva el historial
+  BLOQUEADO // bloqueado por un administrador
+
+  @@map("user_status")
+}
+
+enum UserType {
+  INTERNO // personal de ATYLAB
+  CLIENTE // usuario del portal de clientes
+
+  @@map("user_type")
+}
+
+model User {
+  id                 String     @id @default(uuid()) @db.Uuid
+  organizationId     String     @map("organization_id") @db.Uuid
+  type               UserType   @default(INTERNO)
+  email              String     @unique @db.VarChar(254)
+  fullName           String     @map("full_name") @db.VarChar(160)
+  rut                String?    @unique @db.VarChar(12)
+  phone              String?    @db.VarChar(30)
+  position           String?    @db.VarChar(120)
+  status             UserStatus @default(ACTIVO)
+  passwordHash       String     @map("password_hash")
+  passwordChangedAt  DateTime?  @map("password_changed_at") @db.Timestamptz(6)
+  mustChangePassword Boolean    @default(false) @map("must_change_password")
+  mfaEnabled         Boolean    @default(false) @map("mfa_enabled")
+  /// Secreto TOTP cifrado con AES-256-GCM (clave MFA_ENCRYPTION_KEY). Nunca en texto plano.
+  mfaSecretEnc       String?    @map("mfa_secret_enc")
+  mfaPendingSecretEnc String?   @map("mfa_pending_secret_enc")
+  failedLoginCount   Int        @default(0) @map("failed_login_count")
+  lockedUntil        DateTime?  @map("locked_until") @db.Timestamptz(6)
+  lastLoginAt        DateTime?  @map("last_login_at") @db.Timestamptz(6)
+  blockedReason      String?    @map("blocked_reason") @db.VarChar(500)
+  version            Int        @default(1)
+  createdById        String?    @map("created_by_id") @db.Uuid
+  createdAt          DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization      Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  createdBy         User?             @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdUsers      User[]            @relation("UserCreatedBy")
+  roles             UserRole[]        @relation("UserRoles")
+  assignedRoles     UserRole[]        @relation("UserRoleAssignedBy")
+  branches          UserBranch[]
+  sessions          Session[]
+  loginEvents       LoginEvent[]
+  auditLogs         AuditLog[]
+  mfaRecoveryCodes  MfaRecoveryCode[]
+  settingsUpdated   SystemSetting[]
+
+  @@index([organizationId])
+  @@index([status])
+  @@map("users")
+}
+
+model UserBranch {
+  userId   String @map("user_id") @db.Uuid
+  branchId String @map("branch_id") @db.Uuid
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  @@id([userId, branchId])
+  @@index([branchId])
+  @@map("user_branches")
+}
+
+model MfaRecoveryCode {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  codeHash  String    @map("code_hash")
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("mfa_recovery_codes")
+}
+
+model Role {
+  id          String   @id @default(uuid()) @db.Uuid
+  key         String   @unique @db.VarChar(60)
+  name        String   @unique @db.VarChar(100)
+  description String?  @db.VarChar(500)
+  isSystem    Boolean  @default(false) @map("is_system")
+  isExternal  Boolean  @default(false) @map("is_external")
+  active      Boolean  @default(true)
+  version     Int      @default(1)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  permissions RolePermission[]
+  users       UserRole[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String @id @default(uuid()) @db.Uuid
+  code        String @unique @db.VarChar(80)
+  module      String @db.VarChar(40)
+  action      String @db.VarChar(20)
+  description String @db.VarChar(200)
+
+  roles RolePermission[]
+
+  @@unique([module, action])
+  @@map("permissions")
+}
+
+enum PermissionScope {
+  propio
+  sucursal
+  global
+
+  @@map("permission_scope")
+}
+
+model RolePermission {
+  roleId       String          @map("role_id") @db.Uuid
+  permissionId String          @map("permission_id") @db.Uuid
+  scope        PermissionScope @default(global)
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Restrict)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+  @@map("role_permissions")
+}
+
+model UserRole {
+  userId       String   @map("user_id") @db.Uuid
+  roleId       String   @map("role_id") @db.Uuid
+  assignedById String?  @map("assigned_by_id") @db.Uuid
+  assignedAt   DateTime @default(now()) @map("assigned_at") @db.Timestamptz(6)
+
+  user       User  @relation("UserRoles", fields: [userId], references: [id], onDelete: Cascade)
+  role       Role  @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  assignedBy User? @relation("UserRoleAssignedBy", fields: [assignedById], references: [id], onDelete: SetNull)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+  @@map("user_roles")
+}
+
+/// Sesión de usuario con refresh token rotativo (sólo se almacena el hash SHA-256).
+model Session {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  refreshTokenHash String    @map("refresh_token_hash") @db.VarChar(64)
+  ip               String?   @db.VarChar(64)
+  userAgent        String?   @map("user_agent") @db.VarChar(500)
+  mfaVerified      Boolean   @default(false) @map("mfa_verified")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  lastUsedAt       DateTime  @default(now()) @map("last_used_at") @db.Timestamptz(6)
+  expiresAt        DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(6)
+  revokedReason    String?   @map("revoked_reason") @db.VarChar(200)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+enum LoginResult {
+  EXITO
+  CREDENCIALES_INVALIDAS
+  USUARIO_INACTIVO
+  USUARIO_BLOQUEADO
+  BLOQUEO_TEMPORAL
+  MFA_REQUERIDO
+  MFA_FALLIDO
+  CIERRE_SESION
+  REUTILIZACION_TOKEN
+
+  @@map("login_result")
+}
+
+/// Registro de accesos e intentos fallidos. Inmutable (trigger en base de datos).
+model LoginEvent {
+  id        String      @id @default(uuid()) @db.Uuid
+  userId    String?     @map("user_id") @db.Uuid
+  email     String      @db.VarChar(254)
+  result    LoginResult
+  ip        String?     @db.VarChar(64)
+  userAgent String?     @map("user_agent") @db.VarChar(500)
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, createdAt])
+  @@index([email, createdAt])
+  @@index([result, createdAt])
+  @@map("login_events")
+}
+
+enum AuditResult {
+  EXITO
+  FALLIDO
+  DENEGADO
+
+  @@map("audit_result")
+}
+
+/// Bitácora de auditoría encadenada por hash (SHA-256). Inmutable: UPDATE/DELETE/TRUNCATE
+/// bloqueados por trigger y por privilegios del rol de base de datos de la aplicación.
+/// before/after son instantáneas JSONB justificadas (estructura variable por entidad).
+model AuditLog {
+  id            String      @id @default(uuid()) @db.Uuid
+  sequence      BigInt      @unique @default(autoincrement())
+  occurredAt    DateTime    @default(now()) @map("occurred_at") @db.Timestamptz(6)
+  userId        String?     @map("user_id") @db.Uuid
+  ip            String?     @db.VarChar(64)
+  module        String      @db.VarChar(40)
+  action        String      @db.VarChar(60)
+  entity        String      @db.VarChar(60)
+  entityId      String?     @map("entity_id") @db.VarChar(64)
+  before        Json?
+  after         Json?
+  reason        String?     @db.VarChar(1000)
+  result        AuditResult @default(EXITO)
+  correlationId String?     @map("correlation_id") @db.VarChar(64)
+  prevHash      String      @map("prev_hash") @db.VarChar(64)
+  hash          String      @unique @db.VarChar(64)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([entity, entityId])
+  @@index([userId, occurredAt])
+  @@index([module, occurredAt])
+  @@index([occurredAt])
+  @@map("audit_logs")
+}
+
+/// Configuración general (parámetros de la organización e identidad visual).
+model SystemSetting {
+  key         String   @id @db.VarChar(80)
+  value       Json
+  description String?  @db.VarChar(300)
+  version     Int      @default(1)
+  updatedById String?  @map("updated_by_id") @db.Uuid
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("system_settings")
+}

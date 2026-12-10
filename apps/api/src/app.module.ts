@@ -1,0 +1,46 @@
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { CoreModule } from './common/prisma/prisma.module';
+import { CorrelationIdMiddleware } from './common/http/correlation-id.middleware';
+import { AllExceptionsFilter } from './common/http/http-exception.filter';
+import { AuditModule } from './modules/audit/audit.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { AuthGuard } from './modules/auth/guards/auth.guard';
+import { CsrfGuard } from './modules/auth/guards/csrf.guard';
+import { PermissionsGuard } from './modules/auth/guards/permissions.guard';
+import { BranchesModule } from './modules/branches/branches.module';
+import { DashboardModule } from './modules/dashboard/dashboard.module';
+import { HealthModule } from './modules/health/health.module';
+import { RolesModule } from './modules/roles/roles.module';
+import { SettingsModule } from './modules/settings/settings.module';
+import { UsersModule } from './modules/users/users.module';
+
+@Module({
+  imports: [
+    CoreModule,
+    // Límite general por IP; los endpoints sensibles (login, MFA) tienen límites propios más estrictos.
+    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: Number(process.env.RATE_LIMIT_PER_MINUTE ?? 300) }]),
+    AuditModule,
+    AuthModule,
+    UsersModule,
+    RolesModule,
+    BranchesModule,
+    SettingsModule,
+    DashboardModule,
+    HealthModule,
+  ],
+  providers: [
+    // Orden de evaluación: límite de tasa → CSRF → autenticación → autorización RBAC.
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useExisting: CsrfGuard },
+    { provide: APP_GUARD, useExisting: AuthGuard },
+    { provide: APP_GUARD, useExisting: PermissionsGuard },
+    { provide: APP_FILTER, useClass: AllExceptionsFilter },
+  ],
+})
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(CorrelationIdMiddleware).forRoutes('*path');
+  }
+}

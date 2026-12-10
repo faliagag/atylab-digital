@@ -1,0 +1,14 @@
+{
+  "name": "@atylab/permissions",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Catálogo central de módulos, acciones, alcances y roles base de ATYLAB DIGITAL",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": { "typescript": "5.9.3", "vitest": "3.2.7" }
+}
