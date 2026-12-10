@@ -39,3 +39,22 @@ Es repetible: para actualizar, `git pull` y volver a ejecutarlo.
 
 La semilla demo sólo corre en `NODE_ENV=production` porque el override
 `docker-compose.demo.yml` define `ALLOW_DEMO_SEED=true`; el despliegue productivo no lo usa.
+
+## Variante: servidor con aaPanel
+
+aaPanel ya usa los puertos 80/443 con su propio Nginx, así que la demo no levanta el Nginx
+del proyecto: la web queda en `127.0.0.1:3010` (y la API en `127.0.0.1:4010`, sólo local).
+La web reenvía `/api/v1` a la API por la red interna de Docker, así que basta un único proxy.
+
+1. aaPanel → **App Store**: instalar **Docker** (incluye Docker Compose).
+2. DNS: registro `A` de `atylab.aliagadev.cl` hacia la IP del servidor.
+3. aaPanel → **Website → Add site** `atylab.aliagadev.cl` (sin PHP ni base de datos).
+   - **SSL** → Let's Encrypt → emitir y activar **Force HTTPS**.
+   - **Reverse proxy** → destino `http://127.0.0.1:3010`, enviando el host `$host`.
+4. aaPanel → **Terminal** (como root):
+
+```bash
+cd /opt && git clone -b feature/demo https://github.com/faliagag/atylab-digital.git && cd atylab-digital
+infrastructure/scripts/demo-init-env.sh su-correo@dominio.cl atylab.aliagadev.cl
+infrastructure/scripts/demo-deploy.sh --aapanel
+```
