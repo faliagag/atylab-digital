@@ -1,0 +1,23 @@
+# =============================================================================
+# ATYLAB DIGITAL — Ajustes para la DEMO en un solo dominio (p. ej. atylab.aliagadev.cl).
+# Uso: infrastructure/scripts/demo-deploy.sh   (lee DEMO_HOST y el resto desde .env)
+# La demo usa su propia base y sólo datos ficticios. No es el ambiente de producción.
+# =============================================================================
+services:
+  nginx:
+    volumes:
+      # Reemplaza la configuración multi-dominio por la del dominio de la demo.
+      - ./infrastructure/nginx/demo:/etc/nginx/conf.d:ro
+    depends_on: [web, api]
+
+  migrate:
+    networks: [data, edge] # además necesita llegar a la API para cargar el contenido demo
+    environment:
+      ALLOW_DEMO_SEED: 'true'
+
+  certbot:
+    image: certbot/certbot:v4.1.1
+    profiles: [tools]
+    volumes:
+      - /etc/letsencrypt:/etc/letsencrypt
+      - certbot-webroot:/var/www/certbot

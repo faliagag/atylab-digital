@@ -14,7 +14,17 @@ import {
   ShieldCheck,
   Users,
 } from 'lucide-react';
-import { AREAS, CORREOS, INTRANET_URL, SEDES, WEBMAIL_URL } from './content';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { AREAS, CORREOS, SEDES, WEBMAIL_URL } from '@/features/site/content';
+
+/** Portada pública del laboratorio, con acceso a la intranet (/login) en el mismo dominio. */
+export const metadata: Metadata = {
+  title: { absolute: 'ATYLAB · Control de calidad de obras civiles y construcción' },
+  description:
+    'Laboratorio ATYLAB Ltda.: muestreo y ensayo de materiales para obras civiles y de construcción. Áreas acreditadas ante el INN (LE 565, 566, 567 y 568).',
+  robots: { index: true, follow: true },
+};
 
 const ICONS = { Mountain, Building2, Route, Boxes };
 
@@ -49,7 +59,7 @@ function Logo({ light = false }: { light?: boolean }) {
 
 export default function Home() {
   return (
-    <>
+    <div className="bg-white text-foreground">
       <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
           <Logo />
@@ -60,12 +70,12 @@ export default function Home() {
               </a>
             ))}
           </nav>
-          <a
-            href={`${INTRANET_URL}/login`}
+          <Link
+            href="/login"
             className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90"
           >
             <Lock className="size-4" aria-hidden /> Intranet
-          </a>
+          </Link>
         </div>
       </header>
 
@@ -233,8 +243,8 @@ export default function Home() {
               <h2 className="text-2xl font-bold">Intranet ATYLAB</h2>
               <p className="mt-2 text-sm text-white/75">Acceso exclusivo para nuestro equipo.</p>
             </div>
-            <a
-              href={`${INTRANET_URL}/login`}
+            <Link
+              href="/login"
               className="group rounded-2xl bg-white p-6 text-primary hover:shadow-lg"
             >
               <ShieldCheck className="size-6 text-secondary" aria-hidden />
@@ -246,7 +256,7 @@ export default function Home() {
                 Ingresar{' '}
                 <ArrowRight className="size-4 transition group-hover:translate-x-0.5" aria-hidden />
               </span>
-            </a>
+            </Link>
             <a
               href={WEBMAIL_URL}
               className="group rounded-2xl border border-white/20 p-6 hover:bg-white/5"
@@ -323,11 +333,11 @@ export default function Home() {
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-8 text-sm text-muted md:flex-row md:items-center md:justify-between">
           <Logo />
           <p>Laboratorio ATYLAB Ltda. · Talca, Linares y San Fernando</p>
-          <a href={`${INTRANET_URL}/login`} className="font-medium text-primary hover:underline">
+          <Link href="/login" className="font-medium text-primary hover:underline">
             Intranet
-          </a>
+          </Link>
         </div>
       </footer>
-    </>
+    </div>
   );
 }

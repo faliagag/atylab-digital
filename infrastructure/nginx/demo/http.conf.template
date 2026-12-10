@@ -1,0 +1,7 @@
+# Arranque: sólo HTTP para obtener el certificado (desafío ACME por webroot).
+server {
+  listen 80;
+  server_name ${DEMO_HOST};
+  location /.well-known/acme-challenge/ { root /var/www/certbot; }
+  location / { return 301 https://$host$request_uri; }
+}

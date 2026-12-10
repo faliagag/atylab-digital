@@ -11,7 +11,9 @@ import { PrismaClient } from '../generated/prisma/client';
 import { runSeed } from './seed';
 
 async function main() {
-  if (process.env.NODE_ENV === 'production')
+  // En un servidor de DEMOSTRACIÓN (base propia, sólo datos ficticios) se habilita con
+  // ALLOW_DEMO_SEED=true. Nunca en el ambiente productivo de ATYLAB.
+  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DEMO_SEED !== 'true')
     throw new Error('La semilla de demostración no puede ejecutarse en producción');
   const password = process.env.DEMO_PASSWORD ?? 'Demo#Atylab2026';
   const prisma = new PrismaClient({
@@ -33,8 +35,13 @@ async function main() {
       timeCost: 3,
       parallelism: 1,
     });
-    for (const role of BASE_ROLES.filter((r) => r.key !== 'superadministrador')) {
-      const email = `${role.key.replace(/_/g, '.')}@demo.atylab.local`;
+    // Incluye un superadministrador demo (admin@demo.atylab.local) para presentar todos los
+    // módulos y cargar el contenido de demostración.
+    for (const role of BASE_ROLES) {
+      const email =
+        role.key === 'superadministrador'
+          ? 'admin@demo.atylab.local'
+          : `${role.key.replace(/_/g, '.')}@demo.atylab.local`;
       if (await prisma.user.findUnique({ where: { email } })) continue;
       const dbRole = await prisma.role.findUniqueOrThrow({ where: { key: role.key } });
       await prisma.user.create({

@@ -2,7 +2,6 @@
  * Contenido institucional tomado del sitio vigente de ATYLAB (atylab.cl, consultado el
  * 10-12-2026). Cualquier cambio de textos, teléfonos o acreditaciones debe validarlo ATYLAB.
  */
-export const INTRANET_URL = process.env.NEXT_PUBLIC_INTRANET_URL ?? 'https://app.atylab.cl';
 // Hoy el webmail cuelga de www.atylab.cl/webmail (hosting actual). Si www pasa al VPS,
 // definir aquí la dirección propia del webmail del proveedor de correo.
 export const WEBMAIL_URL = process.env.NEXT_PUBLIC_WEBMAIL_URL ?? 'https://www.atylab.cl/webmail';

@@ -10,8 +10,8 @@
  * Todo lo creado lleva "(demo)" en el nombre. El método de ensayo es un EJEMPLO ilustrativo,
  * sin referencia normativa: no corresponde a un procedimiento validado de ATYLAB.
  *
- * Variables: DEMO_API_URL (por defecto http://localhost:4000), SEED_ADMIN_EMAIL,
- * SEED_ADMIN_PASSWORD (superadministrador), DEMO_PASSWORD (usuarios demo).
+ * Variables: DEMO_API_URL (por defecto http://localhost:4000), DEMO_PASSWORD (usuarios
+ * demo); opcionalmente DEMO_ADMIN_EMAIL/DEMO_ADMIN_PASSWORD para usar otro superadministrador.
  */
 import 'dotenv/config';
 
@@ -63,9 +63,9 @@ const iso = (days: number) => {
 };
 
 async function main() {
-  const adminEmail = process.env.SEED_ADMIN_EMAIL ?? 'admin@atylab.local';
-  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
-  if (!adminPassword) throw new Error('Defina SEED_ADMIN_PASSWORD');
+  // Por defecto usa el superadministrador demo creado por seed-demo.ts.
+  const adminEmail = process.env.DEMO_ADMIN_EMAIL ?? 'admin@demo.atylab.local';
+  const adminPassword = process.env.DEMO_ADMIN_PASSWORD ?? DEMO_PASSWORD;
 
   const admin = await new Session('admin').login(adminEmail, adminPassword);
   const methods = await admin.call('GET', '/test-methods?q=DEMO-COMP');

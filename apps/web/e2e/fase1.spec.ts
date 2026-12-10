@@ -93,3 +93,16 @@ test.describe('Fase 1 — plataforma base', () => {
     if (shots) await page.screenshot({ path: `${shots}/07-laboratorista.png`, fullPage: true });
   });
 });
+
+test.describe('Portada pública', () => {
+  test('muestra la portada sin sesión y lleva al ingreso de la intranet', async ({ page }) => {
+    await page.goto('/');
+    await expect(
+      page.getByRole('heading', { name: 'Control de calidad que construye confianza.' }),
+    ).toBeVisible();
+    await expect(page.getByText('LE 565').first()).toBeVisible();
+    await page.getByRole('banner').getByRole('link', { name: 'Intranet' }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByLabel('Correo electrónico')).toBeVisible();
+  });
+});

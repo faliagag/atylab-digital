@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# =============================================================================
+# Despliega la DEMO de ATYLAB DIGITAL en un VPS con Docker, bajo un solo dominio.
+#   1. Copie .env.demo.example a .env y complete los secretos y DEMO_HOST.
+#   2. Apunte el registro DNS A de DEMO_HOST a la IP del VPS.
+#   3. Ejecute:  infrastructure/scripts/demo-deploy.sh
+# Es repetible: vuelve a construir, migra y sólo carga datos demo si faltan.
+# =============================================================================
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+
+[ -f .env ] || { echo "Falta .env (copie .env.demo.example)"; exit 1; }
+set -a; . ./.env; set +a
+: "${DEMO_HOST:?Defina DEMO_HOST en .env}"
+: "${LETSENCRYPT_EMAIL:?Defina LETSENCRYPT_EMAIL en .env}"
+: "${DEMO_PASSWORD:?Defina DEMO_PASSWORD en .env}"
+
+DC="docker compose -f docker-compose.yml -f docker-compose.demo.yml"
+render() { sed "s/\${DEMO_HOST}/${DEMO_HOST}/g" "infrastructure/nginx/demo/$1.conf.template" > "infrastructure/nginx/demo/$1.conf"; }
+
+echo "==> Construyendo imágenes"
+$DC build web api migrate
+
+echo "==> Base de datos: migraciones y semilla estructural"
+$DC up -d postgres redis minio
+$DC run --rm migrate
+
+echo "==> Certificado TLS para ${DEMO_HOST}"
+rm -f infrastructure/nginx/demo/https.conf
+render http
+$DC up -d api web nginx
+if [ ! -f "/etc/letsencrypt/live/${DEMO_HOST}/fullchain.pem" ]; then
+  $DC run --rm certbot certonly --webroot -w /var/www/certbot -d "${DEMO_HOST}" \
+    --email "${LETSENCRYPT_EMAIL}" --agree-tos --non-interactive
+fi
+render https
+$DC exec nginx nginx -s reload
+
+echo "==> Usuarios y contenido de demostración"
+$DC run --rm migrate npx tsx src/database/seed-demo.ts
+$DC run --rm -e DEMO_API_URL=http://api:4000 migrate npx tsx src/database/seed-demo-content.ts
+
+echo "Listo: https://${DEMO_HOST}  (intranet: https://${DEMO_HOST}/login)"
