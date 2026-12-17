@@ -38,5 +38,5 @@ jobs:
       - run: pnpm --filter @atylab/api test:e2e
       - run: pnpm --filter @atylab/web typecheck
       - run: pnpm --filter @atylab/web build
+      # Bloqueante desde la Fase 10: una vulnerabilidad alta o crítica en dependencias de producción detiene el CI.
       - run: pnpm audit --prod --audit-level high
-        continue-on-error: true

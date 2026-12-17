@@ -1,0 +1,20 @@
+# Actualizaciones automáticas de dependencias (Fase 10).
+# Dependabot abre PR contra la rama por defecto; el CI (incluida la auditoría) debe pasar antes de fusionar.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly, day: monday, time: '06:00', timezone: America/Santiago }
+    open-pull-requests-limit: 5
+    groups:
+      menores:
+        update-types: [minor, patch]
+    labels: [dependencias]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    labels: [dependencias]
+  - package-ecosystem: docker
+    directory: /infrastructure/docker
+    schedule: { interval: monthly }
+    labels: [dependencias]
