@@ -50,6 +50,24 @@ class Session {
     return json;
   }
 
+  async upload(path: string, name: string, content: Buffer, fields: Record<string, string>) {
+    const form = new FormData();
+    for (const [k, v] of Object.entries(fields)) form.append(k, v);
+    form.append('file', new Blob([new Uint8Array(content)], { type: 'application/pdf' }), name);
+    const res = await fetch(`${API}${path}`, {
+      method: 'POST',
+      headers: {
+        cookie: [...this.cookies].map(([k, v]) => `${k}=${v}`).join('; '),
+        'x-csrf-token': this.cookies.get('atylab_csrf') ?? '',
+      },
+      body: form,
+    });
+    this.store(res);
+    const text = await res.text();
+    if (!res.ok) throw new Error(`${this.name} POST ${path} → ${res.status}: ${text}`);
+    return JSON.parse(text) as Json;
+  }
+
   async login(email: string, password: string) {
     const r = await this.call('POST', '/auth/login', { email, password });
     if (r.mfaRequired) throw new Error(`${email} tiene MFA activo; use un usuario sin MFA`);
@@ -62,20 +80,29 @@ const iso = (days: number) => {
   return d.toISOString().slice(0, 10);
 };
 
+/** Una sola sesión por usuario: el inicio de sesión tiene límite de intentos por minuto. */
+const sessions = new Map<string, Promise<Session>>();
+function as(email: string, password = DEMO_PASSWORD) {
+  if (!sessions.has(email))
+    sessions.set(email, new Session(email.split('@')[0]!).login(email, password));
+  return sessions.get(email)!;
+}
+
 async function main() {
   // Por defecto usa el superadministrador demo creado por seed-demo.ts.
   const adminEmail = process.env.DEMO_ADMIN_EMAIL ?? 'admin@demo.atylab.local';
   const adminPassword = process.env.DEMO_ADMIN_PASSWORD ?? DEMO_PASSWORD;
 
-  const admin = await new Session('admin').login(adminEmail, adminPassword);
+  const admin = await as(adminEmail, adminPassword);
   const methods = await admin.call('GET', '/test-methods?q=DEMO-COMP');
   const existing = (methods.data ?? []).find((m: Json) => m.code === 'DEMO-COMP');
   if (existing) {
     // Instalaciones anteriores a la Fase 4: completa equipos y autorizaciones si faltan.
     const added = await seedMetrology(existing.id as string);
+    const docs = await seedReportsAndDocuments(admin);
     console.log(
-      added
-        ? 'Equipos, calibraciones y autorizaciones de demostración cargados.'
+      added || docs
+        ? 'Contenido de demostración de fases nuevas cargado.'
         : 'El contenido de demostración ya existe. Nada que hacer.',
     );
     return;
@@ -257,18 +284,18 @@ async function main() {
       ],
     },
   });
-  const jefe = await new Session('jefe').login('jefe.laboratorio@demo.atylab.local', DEMO_PASSWORD);
+  const jefe = await as('jefe.laboratorio@demo.atylab.local');
   await jefe.call('POST', `/test-methods/${method.id}/versions/${draft.id}/publish`);
 
   // Muestras y ensayos en distintos estados
   const assignees = await jefe.call('GET', '/test-runs/assignees');
   const labUser = (assignees as unknown as Json[]).find((u) => u.fullName === 'Demo Laboratorista');
   if (!labUser) throw new Error('No se encontró el usuario demo laboratorista');
-  const lab = await new Session('lab').login('laboratorista@demo.atylab.local', DEMO_PASSWORD);
+  const lab = await as('laboratorista@demo.atylab.local');
   await seedMetrology(method.id);
   const equipment = await jefe.call('GET', '/equipment?q=DEMO&apto=true');
   const equipmentIds = (equipment.data as Json[]).map((e) => e.id as string);
-  const rev = await new Session('rev').login('revisor.tecnico@demo.atylab.local', DEMO_PASSWORD);
+  const rev = await as('revisor.tecnico@demo.atylab.local');
 
   const samples: [string, string, string, 'aprobar' | 'registrar' | 'asignar'][] = [
     ['Probeta 15×30 cm, losa piso 3', 'P3-01', '452.3', 'aprobar'],
@@ -306,6 +333,7 @@ async function main() {
     if (until === 'registrar') continue;
     await rev.call('POST', `/test-runs/${runId}/approve`, { version: r.version, note: 'Conforme' });
   }
+  await seedReportsAndDocuments(admin);
   console.log('Contenido de demostración cargado.');
 }
 
@@ -315,13 +343,10 @@ async function main() {
  * Los certificados son ficticios y llevan "DEMO" en su número. Devuelve false si ya existían.
  */
 async function seedMetrology(methodId: string): Promise<boolean> {
-  const jefe = await new Session('jefe').login('jefe.laboratorio@demo.atylab.local', DEMO_PASSWORD);
+  const jefe = await as('jefe.laboratorio@demo.atylab.local');
   const found = await jefe.call('GET', '/equipment?q=PRE-DEMO-01');
   if ((found.data ?? []).length) return false;
-  const enc = await new Session('equipos').login(
-    'encargado.equipos@demo.atylab.local',
-    DEMO_PASSWORD,
-  );
+  const enc = await as('encargado.equipos@demo.atylab.local');
   const items: [string, string, string, string, boolean][] = [
     ['PRE-DEMO-01', 'Prensa de compresión (demo)', 'Prensa', '0 a 2000 kN', true],
     ['PIE-DEMO-01', 'Pie de metro digital (demo)', 'Instrumento dimensional', '0 a 300 mm', true],
@@ -370,6 +395,86 @@ async function seedMetrology(methodId: string): Promise<boolean> {
       completedAt: iso(-90),
       hours: '8',
     });
+  }
+  return true;
+}
+
+/** PDF mínimo de demostración para la gestión documental (texto ficticio). */
+async function demoPdf(title: string): Promise<Buffer> {
+  const { default: PDFDocument } = await import('pdfkit');
+  const doc = new PDFDocument({ size: 'A4' });
+  const chunks: Buffer[] = [];
+  doc.on('data', (c: Buffer) => chunks.push(c));
+  const done = new Promise<Buffer>((r) => doc.on('end', () => r(Buffer.concat(chunks))));
+  doc.fontSize(16).text(title);
+  doc
+    .moveDown()
+    .fontSize(11)
+    .text('Documento de demostración. No corresponde a un procedimiento vigente de ATYLAB.');
+  doc.end();
+  return done;
+}
+
+/**
+ * Informe emitido (prepara el jefe de laboratorio, emite el aprobador de informes) y un
+ * documento controlado con su primera versión aprobada. Devuelve false si ya existían.
+ */
+async function seedReportsAndDocuments(admin: Session): Promise<boolean> {
+  const jefe = await as('jefe.laboratorio@demo.atylab.local');
+  const existing = await jefe.call('GET', '/reports?pageSize=1');
+  if ((existing.data ?? []).length) return false;
+  const settings = (await admin.call('GET', '/settings')) as unknown as Json[];
+  if (!settings.some((s) => s.key === 'organizacion'))
+    await admin.call('PUT', '/settings/organizacion', {
+      value: {
+        legalName: 'ATYLAB Laboratorio (demo)',
+        tradeName: 'ATYLAB (demo)',
+        rut: '',
+        address: '',
+        commune: '',
+        city: 'Santiago',
+        region: 'Metropolitana',
+        phone: '',
+        email: '',
+        website: '',
+      },
+      version: 1,
+    });
+  const wos = (await jefe.call('GET', '/reports/work-orders')) as unknown as Json[];
+  if (wos.length) {
+    const runs = (await jefe.call(
+      'GET',
+      `/reports/candidates?workOrderId=${wos[0]!.id}`,
+    )) as unknown as Json[];
+    const r = await jefe.call('POST', '/reports', {
+      workOrderId: wos[0]!.id,
+      title: 'Ensayos de compresión de probetas (demo)',
+      observations: 'Informe de demostración con datos ficticios.',
+      testRunIds: runs.map((x) => x.id),
+    });
+    const ap = await as('aprobador.informes@demo.atylab.local');
+    await ap.call('POST', `/reports/${r.id}/issue`, { version: r.version });
+  }
+  const cal = await as('encargado.calidad@demo.atylab.local');
+  const found = await cal.call('GET', '/documents?q=PG-DEMO-01');
+  if (!(found.data ?? []).length) {
+    const d = await cal.call('POST', '/documents', {
+      code: 'PG-DEMO-01',
+      title: 'Control de documentos (demo)',
+      type: 'PROCEDIMIENTO',
+      area: 'Calidad',
+      reviewMonths: 24,
+    });
+    const v = await cal.upload(
+      `/documents/${d.id}/versions`,
+      'PG-DEMO-01.pdf',
+      await demoPdf('PG-DEMO-01 Control de documentos (demo)'),
+      {
+        changeSummary: 'Primera emisión (demo)',
+      },
+    );
+    // Aprueba el superadministrador demo (persona distinta de quien la subió)
+    await admin.call('POST', `/documents/versions/${v.id}/approve`, { version: v.version });
   }
   return true;
 }

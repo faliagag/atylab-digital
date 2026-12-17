@@ -42,6 +42,9 @@ export const SETTINGS_SCHEMAS = {
     email: z.string().email().or(z.literal('')),
     website: z.string().max(200),
   }),
+  informes: z.object({
+    statement: z.string().max(1000),
+  }),
 } as const;
 
 /** Claves públicas: necesarias para dibujar la pantalla de inicio de sesión. */

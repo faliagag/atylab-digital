@@ -15,7 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog';
-import { Field, Input } from '@/components/ui/input';
+import { Field, Input, Textarea } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/misc';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
@@ -279,6 +279,112 @@ function VisualTab() {
   );
 }
 
+const ORG_FIELDS: { key: string; label: string; full?: boolean }[] = [
+  { key: 'legalName', label: 'Razón social', full: true },
+  { key: 'tradeName', label: 'Nombre de fantasía' },
+  { key: 'rut', label: 'RUT' },
+  { key: 'address', label: 'Dirección', full: true },
+  { key: 'commune', label: 'Comuna' },
+  { key: 'city', label: 'Ciudad' },
+  { key: 'region', label: 'Región' },
+  { key: 'phone', label: 'Teléfono' },
+  { key: 'email', label: 'Correo' },
+  { key: 'website', label: 'Sitio web' },
+];
+const DEFAULT_STATEMENT =
+  'Los resultados se refieren únicamente a las muestras ensayadas, tal como fueron recibidas. ' +
+  'Este informe no debe reproducirse parcialmente sin la autorización escrita del laboratorio.';
+
+/** Datos de la organización (encabezado de informes) y texto de pie de los informes. */
+function ReportsTab() {
+  const { can } = useAuth();
+  const qc = useQueryClient();
+  const { data } = useQuery({
+    queryKey: ['settings'],
+    queryFn: () =>
+      api<{ key: string; value: Record<string, string>; version: number }[]>('/settings'),
+  });
+  const org = data?.find((s) => s.key === 'organizacion');
+  const rep = data?.find((s) => s.key === 'informes');
+  const [values, setValues] = React.useState<Record<string, string>>({});
+  const [statement, setStatement] = React.useState('');
+  React.useEffect(() => setValues(org?.value ?? {}), [org]);
+  React.useEffect(() => setStatement(rep?.value.statement ?? DEFAULT_STATEMENT), [rep]);
+  const [busy, setBusy] = React.useState(false);
+  const editable = can('configuracion:editar', 'global');
+  async function save() {
+    setBusy(true);
+    try {
+      const value = Object.fromEntries(
+        ORG_FIELDS.map((f) => [f.key, (values[f.key] ?? '').trim()]),
+      );
+      await api('/settings/organizacion', {
+        method: 'PUT',
+        body: { value, version: org?.version ?? 1 },
+      });
+      await api('/settings/informes', {
+        method: 'PUT',
+        body: { value: { statement: statement.trim() }, version: rep?.version ?? 1 },
+      });
+      toast.success('Datos de la organización e informes actualizados');
+      await qc.invalidateQueries({ queryKey: ['settings'] });
+    } catch (e) {
+      toastError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Organización e informes</CardTitle>
+        <CardDescription>
+          Datos que se imprimen en el encabezado de los informes de ensayo y texto de pie. Los
+          informes ya emitidos no cambian.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {ORG_FIELDS.map((f) => (
+            <div key={f.key} className={f.full ? 'sm:col-span-2' : ''}>
+              <Field label={f.label} htmlFor={`o-${f.key}`}>
+                <Input
+                  id={`o-${f.key}`}
+                  disabled={!editable}
+                  value={values[f.key] ?? ''}
+                  onChange={(e) => setValues({ ...values, [f.key]: e.target.value })}
+                />
+              </Field>
+            </div>
+          ))}
+          <div className="sm:col-span-2">
+            <Field
+              label="Declaración al pie de los informes"
+              htmlFor="o-statement"
+              hint="Texto definido por el laboratorio (máximo 1.000 caracteres)."
+            >
+              <Textarea
+                id="o-statement"
+                disabled={!editable}
+                maxLength={1000}
+                value={statement}
+                onChange={(e) => setStatement(e.target.value)}
+              />
+            </Field>
+          </div>
+        </div>
+        {editable && (
+          <div className="mt-4 flex justify-end">
+            <Button onClick={save} loading={busy}>
+              Guardar
+            </Button>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function SettingsPage() {
   return (
     <RequirePermission code="configuracion:ver">
@@ -287,12 +393,16 @@ export default function SettingsPage() {
         <TabsList className="mb-4">
           <TabsTrigger value="sucursales">Sucursales</TabsTrigger>
           <TabsTrigger value="visual">Identidad visual</TabsTrigger>
+          <TabsTrigger value="informes">Organización e informes</TabsTrigger>
         </TabsList>
         <TabsContent value="sucursales">
           <BranchesTab />
         </TabsContent>
         <TabsContent value="visual">
           <VisualTab />
+        </TabsContent>
+        <TabsContent value="informes">
+          <ReportsTab />
         </TabsContent>
       </Tabs>
     </RequirePermission>

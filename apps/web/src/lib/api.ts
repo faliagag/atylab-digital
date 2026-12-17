@@ -107,3 +107,51 @@ export interface Paginated<T> {
   data: T[];
   meta: { page: number; pageSize: number; total: number; totalPages: number };
 }
+
+async function rawRequest(path: string, init: RequestInit, retry = true): Promise<Response> {
+  const res = await fetch(`${BASE}${path}`, { credentials: 'same-origin', ...init });
+  if (res.status === 401 && retry && (await refreshSession())) return rawRequest(path, init, false);
+  if (!res.ok) {
+    let body: ApiErrorBody;
+    try {
+      body = await res.json();
+    } catch {
+      body = { statusCode: res.status, code: 'ERROR', message: 'No se pudo obtener el archivo' };
+    }
+    throw new ApiError(res.status, body);
+  }
+  return res;
+}
+
+/** Descarga un archivo de la API y lo entrega al navegador con el nombre que indica el servidor. */
+export async function downloadFile(path: string): Promise<void> {
+  const res = await rawRequest(path, { method: 'GET' });
+  const blob = await res.blob();
+  const cd = res.headers.get('content-disposition') ?? '';
+  const name = /filename="([^"]+)"/.exec(cd)?.[1] ?? 'archivo';
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** Envía un archivo con campos adicionales (multipart/form-data). */
+export async function uploadFile<T>(
+  path: string,
+  file: File,
+  fields: Record<string, string>,
+): Promise<T> {
+  const form = new FormData();
+  for (const [k, v] of Object.entries(fields)) form.append(k, v);
+  form.append('file', file);
+  const res = await rawRequest(path, {
+    method: 'POST',
+    body: form,
+    headers: { 'x-csrf-token': csrfToken() ?? '', Accept: 'application/json' },
+  });
+  return res.json() as Promise<T>;
+}

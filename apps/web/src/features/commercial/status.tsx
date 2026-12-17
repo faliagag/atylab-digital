@@ -51,6 +51,9 @@ const MAP: Record<string, [string, Tone]> = {
   VENCIDA: ['Vencida', 'danger'],
   PREVENTIVA: ['Preventiva', 'info'],
   CORRECTIVA: ['Correctiva', 'warning'],
+  // Informes y documentos
+  EMITIDO: ['Emitido', 'success'],
+  REEMPLAZADO: ['Reemplazado', 'neutral'],
 };
 
 export const STATUS_LABEL = (s: string) => MAP[s]?.[0] ?? s;

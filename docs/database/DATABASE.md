@@ -78,6 +78,13 @@ reports *─* test_results (aprobados) ─1 document_versions ─* signature_eve
 - CHECK: intervalos positivos, vencimiento posterior a la calibración, vigencia posterior a la autorización, quien otorga distinto de quien recibe, horas de formación positivas. Índice único parcial: una autorización no revocada por persona y método.
 - `test_run_equipment` guarda la calibración vigente y los vencimientos al registrar el ensayo, como evidencia para el informe.
 
+## Fase 5 implementada
+
+- Tablas: `stored_files`, `test_reports`, `test_report_runs`, `controlled_documents`, `document_versions`.
+- `stored_files` es inmutable (UPDATE/DELETE bloqueados): guarda la clave en el almacenamiento, tipo, tamaño y SHA-256 del contenido.
+- `test_reports`: código + revisión únicos; `supersedes_id` único enlaza una revisión con el informe que reemplaza. Trigger: emitido inmutable (sólo pasa a REEMPLAZADO o ANULADO), anulado/reemplazado final, quien emite distinto de quien preparó. CHECK: emitido exige archivo, huella y fecha. `test_report_runs` sólo cambia en borrador.
+- `document_versions`: número único por documento, índice único parcial de una versión VIGENTE por documento, aprobador distinto del autor (CHECK), archivo y número inalterables, transiciones permitidas BORRADOR → VIGENTE/RECHAZADA y VIGENTE → OBSOLETA (trigger).
+
 ## Migraciones y semillas
 
 - Crear migración (desarrollo): `pnpm db:migrate` (usa `DATABASE_MIGRATION_URL`).

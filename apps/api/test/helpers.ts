@@ -78,6 +78,35 @@ export class Browser {
     return this.store(await req.send(body ?? {}));
   }
 
+  /** GET que devuelve el cuerpo binario (PDF u otro archivo) en `body` como Buffer. */
+  async getRaw(path: string) {
+    return this.store(
+      await request(this.app.getHttpServer())
+        .get(`/api/v1${path}`)
+        .set('Cookie', this.cookieHeader)
+        .buffer(true)
+        .parse((res, cb) => {
+          const chunks: Buffer[] = [];
+          res.on('data', (c: Buffer) => chunks.push(c));
+          res.on('end', () => cb(null, Buffer.concat(chunks)));
+        }),
+    );
+  }
+
+  /** POST multipart con un archivo y campos de texto. */
+  async upload(
+    path: string,
+    file: { name: string; content: Buffer },
+    fields: Record<string, string>,
+  ) {
+    let req = request(this.app.getHttpServer())
+      .post(`/api/v1${path}`)
+      .set('Cookie', this.cookieHeader)
+      .set('x-csrf-token', this.cookies.atylab_csrf ?? '');
+    for (const [k, v] of Object.entries(fields)) req = req.field(k, v);
+    return this.store(await req.attach('file', file.content, file.name));
+  }
+
   login(email: string, password: string) {
     return this.send('post', '/auth/login', { email, password });
   }

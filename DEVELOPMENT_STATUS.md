@@ -1,6 +1,18 @@
 # Estado del desarrollo
 
-Última actualización: 17-12-2026 · Fase actual: **4 completada** → siguiente: **Fase 5 (gestión documental, informes PDF y plantillas)**
+Última actualización: 17-12-2026 · Fase actual: **5 completada** → siguiente: **Fase 6 (firma electrónica y portal de verificación)**
+
+## Fase 5 — Informes de ensayo y gestión documental (implementado)
+
+- Migración `20261218120000_fase5_informes_documentos`: archivos almacenados, informes de ensayo con sus ensayos, documentos controlados y sus versiones.
+- **Almacenamiento de archivos** en un volumen dedicado (`appfiles`, `FILES_DIR`): cada archivo se escribe una vez con nombre aleatorio y su SHA-256 queda en la base; al descargarlo se verifica la huella (`INTEGRIDAD_ARCHIVO` si fue alterado). Incluido en el respaldo diario cifrado. El almacenamiento S3 compatible queda pendiente.
+- **Validación de archivos subidos** por su contenido real (PDF, Word, Excel, PowerPoint, PNG, JPG; máx. 20 MB), no por la extensión declarada.
+- **Informes de ensayo** (`ATY-INF-AAAA-NNNNN`): borrador con ensayos aprobados y vigentes de una OT → vista previa con marca BORRADOR → emisión por una persona distinta de quien lo preparó (servicio y base de datos), que genera el PDF definitivo y lo guarda con su huella → nueva revisión con motivo, que al emitirse deja el original como REEMPLAZADO → anulación con motivo. El emitido es inmutable en la base. Código de verificación impreso en el PDF (el portal público de verificación es de la Fase 6).
+- **PDF del informe** (pdfkit, sin dependencias nativas): encabezado con los datos de la organización, cliente, obra, OT, muestras, método y referencia, ensayo, ejecutor y revisor, resultados informados con formato chileno, equipos con su certificado vigente, observaciones, quién preparó y emitió, declaración de pie configurable, número de página. Indica expresamente que se emite sin firma electrónica.
+- **Gestión documental**: listado maestro (código, tipo, área, responsable, revisión periódica), versiones con archivo y descripción del cambio, aprobación por otra persona (la anterior pasa a obsoleta, una sola vigente por documento), rechazo y retiro con motivo, alerta de revisión vencida. La versión vigente la descarga todo el personal; las obsoletas requieren `documentos:descargar`; los borradores, su autor o quien aprueba. Toda descarga queda en la bitácora.
+- **Configuración → Organización e informes**: datos del encabezado y declaración de pie (los informes emitidos no cambian).
+- Contenido demo: un informe emitido y un procedimiento de ejemplo con su versión vigente (ficticios).
+- Pendiente con fecha: envío de informes y cotizaciones por correo y recuperación de contraseña autónoma (requieren SMTP de ATYLAB); escaneo antivirus de archivos (ClamAV) al pasar a producción; plantilla visual oficial del informe (requiere el formato institucional de ATYLAB).
 
 ## Fase 4 — Equipos, calibraciones y competencias (implementado)
 

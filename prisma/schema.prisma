@@ -156,6 +156,14 @@ model User {
   trainings              PersonnelTraining[]      @relation("TrainingUser")
   trainingsRecorded      PersonnelTraining[]      @relation("TrainingRecordedBy")
 
+  storedFiles         StoredFile[]         @relation("StoredFileCreatedBy")
+  reportsPrepared     TestReport[]         @relation("ReportPreparedBy")
+  reportsIssued       TestReport[]         @relation("ReportIssuedBy")
+  reportsCancelled    TestReport[]         @relation("ReportCancelledBy")
+  documentsOwned      ControlledDocument[] @relation("DocumentOwner")
+  docVersionsCreated  DocumentVersion[]    @relation("DocVersionCreatedBy")
+  docVersionsApproved DocumentVersion[]    @relation("DocVersionApprovedBy")
+
   @@index([organizationId])
   @@index([status])
   @@map("users")
@@ -681,6 +689,8 @@ model WorkOrder {
 
   samples Sample[]
 
+  reports TestReport[]
+
   @@index([clientId])
   @@index([status])
   @@index([branchId])
@@ -1037,6 +1047,8 @@ model TestRun {
   results       TestResult[]
   equipmentUsed TestRunEquipment[]
 
+  reportRuns TestReportRun[]
+
   @@index([sampleId])
   @@index([status])
   @@index([assignedToId, status])
@@ -1274,4 +1286,149 @@ model PersonnelTraining {
 
   @@index([userId, completedAt])
   @@map("personnel_trainings")
+}
+
+// =============================================================================
+// Fase 5 — Archivos, informes de ensayo y gestión documental
+// =============================================================================
+
+/// Archivo almacenado (contenido en disco o almacenamiento de objetos). Inmutable.
+model StoredFile {
+  id           String   @id @default(uuid()) @db.Uuid
+  storageKey   String   @unique @map("storage_key") @db.VarChar(200)
+  originalName String   @map("original_name") @db.VarChar(255)
+  mimeType     String   @map("mime_type") @db.VarChar(120)
+  size         Int
+  sha256       String   @db.Char(64)
+  createdById  String?  @map("created_by_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  createdBy        User?             @relation("StoredFileCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  reports          TestReport[]
+  documentVersions DocumentVersion[]
+
+  @@map("stored_files")
+}
+
+enum ReportStatus {
+  BORRADOR
+  EMITIDO
+  REEMPLAZADO
+  ANULADO
+}
+
+/// Informe de ensayo de una OT. Emitido es inmutable; se corrige con una nueva revisión.
+model TestReport {
+  id               String       @id @default(uuid()) @db.Uuid
+  code             String       @db.VarChar(30)
+  revision         Int          @default(0)
+  workOrderId      String       @map("work_order_id") @db.Uuid
+  status           ReportStatus @default(BORRADOR)
+  title            String       @db.VarChar(200)
+  observations     String?      @db.VarChar(4000)
+  preparedById     String?      @map("prepared_by_id") @db.Uuid
+  preparedAt       DateTime     @default(now()) @map("prepared_at") @db.Timestamptz(6)
+  issuedById       String?      @map("issued_by_id") @db.Uuid
+  issuedAt         DateTime?    @map("issued_at") @db.Timestamptz(6)
+  fileId           String?      @map("file_id") @db.Uuid
+  sha256           String?      @db.Char(64)
+  verificationCode String       @unique @map("verification_code") @db.VarChar(20)
+  supersedesId     String?      @unique @map("supersedes_id") @db.Uuid
+  revisionReason   String?      @map("revision_reason") @db.VarChar(1000)
+  cancelReason     String?      @map("cancel_reason") @db.VarChar(1000)
+  cancelledById    String?      @map("cancelled_by_id") @db.Uuid
+  cancelledAt      DateTime?    @map("cancelled_at") @db.Timestamptz(6)
+  version          Int          @default(1)
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  workOrder    WorkOrder       @relation(fields: [workOrderId], references: [id], onDelete: Restrict)
+  preparedBy   User?           @relation("ReportPreparedBy", fields: [preparedById], references: [id], onDelete: SetNull)
+  issuedBy     User?           @relation("ReportIssuedBy", fields: [issuedById], references: [id], onDelete: SetNull)
+  cancelledBy  User?           @relation("ReportCancelledBy", fields: [cancelledById], references: [id], onDelete: SetNull)
+  file         StoredFile?     @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  supersedes   TestReport?     @relation("ReportSupersedes", fields: [supersedesId], references: [id], onDelete: Restrict)
+  supersededBy TestReport?     @relation("ReportSupersedes")
+  runs         TestReportRun[]
+
+  @@unique([code, revision])
+  @@index([workOrderId])
+  @@index([status])
+  @@map("test_reports")
+}
+
+model TestReportRun {
+  reportId  String @map("report_id") @db.Uuid
+  testRunId String @map("test_run_id") @db.Uuid
+  position  Int
+
+  report  TestReport @relation(fields: [reportId], references: [id], onDelete: Restrict)
+  testRun TestRun    @relation(fields: [testRunId], references: [id], onDelete: Restrict)
+
+  @@id([reportId, testRunId])
+  @@index([testRunId])
+  @@map("test_report_runs")
+}
+
+enum DocumentType {
+  MANUAL
+  PROCEDIMIENTO
+  INSTRUCTIVO
+  FORMULARIO
+  REGISTRO
+  EXTERNO
+}
+
+enum DocumentVersionStatus {
+  BORRADOR
+  VIGENTE
+  OBSOLETA
+  RECHAZADA
+}
+
+/// Documento controlado del sistema de gestión (ISO/IEC 17025 §8.3).
+model ControlledDocument {
+  id           String       @id @default(uuid()) @db.Uuid
+  code         String       @unique @db.VarChar(30)
+  title        String       @db.VarChar(200)
+  type         DocumentType
+  area         String?      @db.VarChar(80)
+  ownerId      String?      @map("owner_id") @db.Uuid
+  reviewMonths Int?         @map("review_months")
+  active       Boolean      @default(true)
+  version      Int          @default(1)
+  createdById  String?      @map("created_by_id") @db.Uuid
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  owner    User?             @relation("DocumentOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  versions DocumentVersion[]
+
+  @@index([type])
+  @@map("controlled_documents")
+}
+
+model DocumentVersion {
+  id            String                @id @default(uuid()) @db.Uuid
+  documentId    String                @map("document_id") @db.Uuid
+  number        Int
+  fileId        String                @map("file_id") @db.Uuid
+  changeSummary String                @map("change_summary") @db.VarChar(1000)
+  status        DocumentVersionStatus @default(BORRADOR)
+  createdById   String?               @map("created_by_id") @db.Uuid
+  createdAt     DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  approvedById  String?               @map("approved_by_id") @db.Uuid
+  approvedAt    DateTime?             @map("approved_at") @db.Timestamptz(6)
+  effectiveAt   DateTime?             @map("effective_at") @db.Date
+  obsoletedAt   DateTime?             @map("obsoleted_at") @db.Timestamptz(6)
+  rejectReason  String?               @map("reject_reason") @db.VarChar(1000)
+  version       Int                   @default(1)
+
+  document   ControlledDocument @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  file       StoredFile         @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  createdBy  User?              @relation("DocVersionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  approvedBy User?              @relation("DocVersionApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+
+  @@unique([documentId, number])
+  @@map("document_versions")
 }
