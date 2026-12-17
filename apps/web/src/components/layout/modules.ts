@@ -15,6 +15,8 @@ export const IMPLEMENTED_MODULES = new Set<ModuleKey>([
   'equipos',
   'calibraciones',
   'personal',
+  'informes',
+  'documentos',
   'finanzas',
   'usuarios',
   'bitacora',

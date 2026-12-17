@@ -11,5 +11,10 @@ pg_dump --format=custom --compress=9 "$PGDATABASE" \
 sha256sum "$OUT" > "$OUT.sha256"
 # Roles y privilegios globales (necesarios para restaurar en un servidor nuevo)
 pg_dumpall --roles-only --no-role-passwords | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:BACKUP_PASSPHRASE -out "/backups/atylab_roles_${STAMP}.sql.enc"
+# Archivos (informes emitidos y documentos controlados), cifrados del mismo modo.
+if [ -d /data/files ]; then
+  tar -C /data/files -czf - . | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:BACKUP_PASSPHRASE -out "/backups/atylab_files_${STAMP}.tar.gz.enc"
+  sha256sum "/backups/atylab_files_${STAMP}.tar.gz.enc" > "/backups/atylab_files_${STAMP}.tar.gz.enc.sha256"
+fi
 find /backups -name 'atylab_*' -mtime "+${BACKUP_RETENTION_DAYS:-14}" -delete
 echo "Respaldo generado: $OUT ($(du -h "$OUT" | cut -f1))"

@@ -79,3 +79,17 @@ Indicadores calculados con datos reales, según sus permisos.
 - **Personal y competencias** lista al personal interno con sus métodos autorizados y una **matriz** personas × métodos (✓ vigente, S suspendida, V vencida).
 - En la ficha de una persona, el jefe de laboratorio usa **Autorizar método** indicando la evidencia de competencia y, si corresponde, una vigencia. Nadie puede autorizarse a sí mismo. Las autorizaciones se pueden suspender, reactivar o revocar (definitivo), siempre con motivo.
 - **Registrar formación** deja constancia de cursos e inducciones.
+
+## Informes de ensayo
+
+- **Informes → Nuevo informe**: elija la orden de trabajo, escriba el asunto y marque los ensayos aprobados que incluye. Queda en **borrador**; use **Vista previa** para revisar el PDF (lleva la marca BORRADOR).
+- **Emitir** lo hace una persona con permiso de aprobación distinta de quien lo preparó. Se genera el PDF definitivo con su huella SHA-256 y su código de verificación. Un informe emitido no se modifica.
+- Para corregir un informe emitido use **Nueva revisión** con el motivo: se crea un borrador con los mismos ensayos; al emitirlo, el informe anterior queda **Reemplazado** y el nuevo indica a cuál reemplaza.
+- Los informes se emiten sin firma electrónica; la firma electrónica avanzada se incorpora en una fase posterior con un proveedor acreditado.
+- Los datos del encabezado y la declaración del pie se configuran en **Configuración → Organización e informes**.
+
+## Gestión documental
+
+- **Gestión documental** es el listado maestro de documentos controlados. Registre el documento (código, tipo, área, responsable y cada cuántos meses se revisa) y suba su **Nueva versión** con la descripción del cambio.
+- Otra persona con permiso de aprobación revisa y **Aprueba** (indicando desde cuándo rige) o **Rechaza** con motivo. Al aprobarse, la versión anterior queda **Obsoleta**.
+- Todo el personal puede descargar la **versión vigente**. Cada descarga queda registrada en la bitácora.

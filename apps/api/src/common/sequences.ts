@@ -9,9 +9,9 @@ export function chileYear(date = new Date()): number {
   );
 }
 
-export type FolioKey = 'OT' | 'COT' | 'OB' | 'COB' | 'M' | 'E';
+export type FolioKey = 'OT' | 'COT' | 'OB' | 'COB' | 'M' | 'E' | 'INF';
 /** Muestras y ensayos usan 5 dígitos (mayor volumen anual). */
-const WIDTH: Partial<Record<FolioKey, number>> = { M: 5, E: 5 };
+const WIDTH: Partial<Record<FolioKey, number>> = { M: 5, E: 5, INF: 5 };
 
 /**
  * Obtiene el siguiente correlativo de forma atómica dentro de la transacción

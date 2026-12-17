@@ -51,6 +51,10 @@ services:
       TRUST_PROXY: 'true'
       DATABASE_URL: postgresql://atylab_app:${ATYLAB_APP_PASSWORD}@postgres:5432/${ATYLAB_DB_NAME:-atylab}
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      FILES_DIR: /data/files
+    volumes:
+      # Archivos (informes emitidos y documentos controlados). Incluir en los respaldos.
+      - appfiles:/data/files
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -137,6 +141,7 @@ services:
     volumes:
       - ./infrastructure/backup:/scripts:ro
       - ./backups:/backups
+      - appfiles:/data/files:ro
     environment:
       PGHOST: postgres
       PGUSER: postgres
@@ -151,6 +156,7 @@ networks:
   data: { internal: true }
 
 volumes:
+  appfiles: {}
   pgdata: {}
   redisdata: {}
   miniodata: {}
