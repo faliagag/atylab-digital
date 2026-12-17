@@ -92,6 +92,12 @@ reports *─* test_results (aprobados) ─1 document_versions ─* signature_eve
 - `signer_certificates`: huella única; quien aprueba es distinto del titular (CHECK); certificado y titular inalterables; transiciones PENDIENTE → APROBADO/RECHAZADO y APROBADO → REVOCADO (trigger); no se elimina.
 - `report_signatures`: secuencia única por informe; sólo se crea sobre un informe EMITIDO (trigger); archivo, huellas y firmante inalterables; sólo una validación NO_CONCLUYENTE puede actualizar su resultado; no se elimina. `checks` guarda el informe completo de validación.
 
+## Fase 7 implementada
+
+- Tablas: `nonconformities`, `nonconformity_reports`, `corrective_actions`, `complaints`, `risks`, `internal_audits`, `audit_findings`, `management_reviews`. Ninguna admite DELETE (trigger).
+- CHECK: escala de riesgo 1 a 5; quien verifica una acción ≠ responsable; quien cierra una NC ≠ quien la registró; quien cierra una queja ≠ quien la trató; auditor líder ≠ responsable del área; quien aprueba la revisión ≠ quien la redactó; número de hallazgo > 0.
+- Triggers: los registros en estado final (NC cerrada o anulada, acción eficaz, no eficaz o anulada, queja cerrada, auditoría cerrada o anulada, revisión aprobada) no se modifican; los hallazgos sólo se insertan con la auditoría en ejecución y luego son inalterables (salvo vincular su NC una vez); los informes afectados de una NC cerrada no cambian.
+
 ## Migraciones y semillas
 
 - Crear migración (desarrollo): `pnpm db:migrate` (usa `DATABASE_MIGRATION_URL`).

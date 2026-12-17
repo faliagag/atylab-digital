@@ -169,6 +169,24 @@ model User {
   trustAnchorsCreated SignatureTrustAnchor[] @relation("TrustAnchorCreatedBy")
   reportSignatures    ReportSignature[]      @relation("ReportSignatureSigner")
 
+  ncCreated         Nonconformity[]    @relation("NcCreatedBy")
+  ncClosed          Nonconformity[]    @relation("NcClosedBy")
+  caResponsible     CorrectiveAction[] @relation("CaResponsible")
+  caVerified        CorrectiveAction[] @relation("CaVerifiedBy")
+  caCreated         CorrectiveAction[] @relation("CaCreatedBy")
+  complaintsHandled Complaint[]        @relation("ComplaintHandler")
+  complaintsClosed  Complaint[]        @relation("ComplaintClosedBy")
+  complaintsCreated Complaint[]        @relation("ComplaintCreatedBy")
+  risksOwned        Risk[]             @relation("RiskOwner")
+  risksCreated      Risk[]             @relation("RiskCreatedBy")
+  auditsLed         InternalAudit[]    @relation("AuditLead")
+  auditsAudited     InternalAudit[]    @relation("AuditAuditee")
+  auditsClosed      InternalAudit[]    @relation("AuditClosedBy")
+  auditsCreated     InternalAudit[]    @relation("AuditCreatedBy")
+  findingsCreated   AuditFinding[]     @relation("FindingCreatedBy")
+  reviewsApproved   ManagementReview[] @relation("ReviewApprovedBy")
+  reviewsCreated    ManagementReview[] @relation("ReviewCreatedBy")
+
   @@index([organizationId])
   @@index([status])
   @@map("users")
@@ -422,7 +440,8 @@ model Client {
   invoices     Invoice[]
   payments     Payment[]
 
-  samples Sample[]
+  samples    Sample[]
+  complaints Complaint[]
 
   @@index([legalName])
   @@index([status])
@@ -1348,15 +1367,17 @@ model TestReport {
   createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  workOrder    WorkOrder         @relation(fields: [workOrderId], references: [id], onDelete: Restrict)
-  preparedBy   User?             @relation("ReportPreparedBy", fields: [preparedById], references: [id], onDelete: SetNull)
-  issuedBy     User?             @relation("ReportIssuedBy", fields: [issuedById], references: [id], onDelete: SetNull)
-  cancelledBy  User?             @relation("ReportCancelledBy", fields: [cancelledById], references: [id], onDelete: SetNull)
-  file         StoredFile?       @relation(fields: [fileId], references: [id], onDelete: Restrict)
-  supersedes   TestReport?       @relation("ReportSupersedes", fields: [supersedesId], references: [id], onDelete: Restrict)
-  supersededBy TestReport?       @relation("ReportSupersedes")
-  runs         TestReportRun[]
-  signatures   ReportSignature[]
+  workOrder       WorkOrder             @relation(fields: [workOrderId], references: [id], onDelete: Restrict)
+  preparedBy      User?                 @relation("ReportPreparedBy", fields: [preparedById], references: [id], onDelete: SetNull)
+  issuedBy        User?                 @relation("ReportIssuedBy", fields: [issuedById], references: [id], onDelete: SetNull)
+  cancelledBy     User?                 @relation("ReportCancelledBy", fields: [cancelledById], references: [id], onDelete: SetNull)
+  file            StoredFile?           @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  supersedes      TestReport?           @relation("ReportSupersedes", fields: [supersedesId], references: [id], onDelete: Restrict)
+  supersededBy    TestReport?           @relation("ReportSupersedes")
+  runs            TestReportRun[]
+  signatures      ReportSignature[]
+  nonconformities NonconformityReport[]
+  complaints      Complaint[]
 
   @@unique([code, revision])
   @@index([workOrderId])
@@ -1526,4 +1547,297 @@ model ReportSignature {
   @@unique([reportId, sequence])
   @@index([signerId])
   @@map("report_signatures")
+}
+
+// ─────────────────────────── Fase 7: Calidad ISO/IEC 17025 ───────────────────────────
+
+enum NonconformitySource {
+  TRABAJO_NO_CONFORME
+  QUEJA
+  AUDITORIA_INTERNA
+  AUDITORIA_EXTERNA
+  CONTROL_CALIDAD
+  OTRO
+}
+
+enum NonconformityStatus {
+  ABIERTA
+  EN_TRATAMIENTO
+  CERRADA
+  ANULADA
+}
+
+/// No conformidad / trabajo no conforme (§7.10, §8.7). La cierra otra persona.
+model Nonconformity {
+  id                       String              @id @default(uuid()) @db.Uuid
+  code                     String              @unique @db.VarChar(30)
+  source                   NonconformitySource
+  title                    String              @db.VarChar(200)
+  description              String              @db.VarChar(4000)
+  area                     String?             @db.VarChar(80)
+  detectedAt               DateTime            @map("detected_at") @db.Date
+  containment              String?             @db.VarChar(4000)
+  impact                   String?             @db.VarChar(4000)
+  workSuspended            Boolean             @default(false) @map("work_suspended")
+  rootCause                String?             @map("root_cause") @db.VarChar(4000)
+  requiresCorrectiveAction Boolean?            @map("requires_corrective_action")
+  status                   NonconformityStatus @default(ABIERTA)
+  closeNote                String?             @map("close_note") @db.VarChar(2000)
+  closedById               String?             @map("closed_by_id") @db.Uuid
+  closedAt                 DateTime?           @map("closed_at") @db.Timestamptz(6)
+  cancelReason             String?             @map("cancel_reason") @db.VarChar(1000)
+  version                  Int                 @default(1)
+  createdById              String?             @map("created_by_id") @db.Uuid
+  createdAt                DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy User?                 @relation("NcCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  closedBy  User?                 @relation("NcClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
+  reports   NonconformityReport[]
+  actions   CorrectiveAction[]
+  complaint Complaint?
+  finding   AuditFinding?
+
+  @@index([status])
+  @@map("nonconformities")
+}
+
+/// Informes afectados por una no conformidad (evaluación de impacto, posible retiro).
+model NonconformityReport {
+  nonconformityId String @map("nonconformity_id") @db.Uuid
+  reportId        String @map("report_id") @db.Uuid
+
+  nonconformity Nonconformity @relation(fields: [nonconformityId], references: [id], onDelete: Restrict)
+  report        TestReport    @relation(fields: [reportId], references: [id], onDelete: Restrict)
+
+  @@id([nonconformityId, reportId])
+  @@index([reportId])
+  @@map("nonconformity_reports")
+}
+
+enum CorrectiveActionStatus {
+  PENDIENTE
+  IMPLEMENTADA
+  EFICAZ
+  NO_EFICAZ
+  ANULADA
+}
+
+/// Acción correctiva: la implementa su responsable y verifica su eficacia otra persona.
+model CorrectiveAction {
+  id                 String                 @id @default(uuid()) @db.Uuid
+  code               String                 @unique @db.VarChar(30)
+  nonconformityId    String                 @map("nonconformity_id") @db.Uuid
+  description        String                 @db.VarChar(2000)
+  responsibleId      String                 @map("responsible_id") @db.Uuid
+  dueDate            DateTime               @map("due_date") @db.Date
+  status             CorrectiveActionStatus @default(PENDIENTE)
+  implementationNote String?                @map("implementation_note") @db.VarChar(2000)
+  implementedAt      DateTime?              @map("implemented_at") @db.Timestamptz(6)
+  verificationNote   String?                @map("verification_note") @db.VarChar(2000)
+  verifiedById       String?                @map("verified_by_id") @db.Uuid
+  verifiedAt         DateTime?              @map("verified_at") @db.Timestamptz(6)
+  cancelReason       String?                @map("cancel_reason") @db.VarChar(1000)
+  version            Int                    @default(1)
+  createdById        String?                @map("created_by_id") @db.Uuid
+  createdAt          DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  nonconformity Nonconformity @relation(fields: [nonconformityId], references: [id], onDelete: Restrict)
+  responsible   User          @relation("CaResponsible", fields: [responsibleId], references: [id], onDelete: Restrict)
+  verifiedBy    User?         @relation("CaVerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
+  createdBy     User?         @relation("CaCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([nonconformityId])
+  @@index([responsibleId, status])
+  @@map("corrective_actions")
+}
+
+enum ComplaintStatus {
+  RECIBIDA
+  EN_TRATAMIENTO
+  CERRADA
+}
+
+enum ComplaintOutcome {
+  PROCEDENTE
+  NO_PROCEDENTE
+}
+
+/// Queja de un cliente u otra parte (§7.9). La decisión la toma otra persona que quien la trató.
+model Complaint {
+  id              String            @id @default(uuid()) @db.Uuid
+  code            String            @unique @db.VarChar(30)
+  clientId        String?           @map("client_id") @db.Uuid
+  complainantName String            @map("complainant_name") @db.VarChar(160)
+  contact         String?           @db.VarChar(200)
+  channel         String            @db.VarChar(60)
+  receivedAt      DateTime          @map("received_at") @db.Date
+  description     String            @db.VarChar(4000)
+  reportId        String?           @map("report_id") @db.Uuid
+  handlerId       String?           @map("handler_id") @db.Uuid
+  acknowledgedAt  DateTime?         @map("acknowledged_at") @db.Date
+  investigation   String?           @db.VarChar(4000)
+  outcome         ComplaintOutcome?
+  response        String?           @db.VarChar(4000)
+  status          ComplaintStatus   @default(RECIBIDA)
+  nonconformityId String?           @unique @map("nonconformity_id") @db.Uuid
+  closedById      String?           @map("closed_by_id") @db.Uuid
+  closedAt        DateTime?         @map("closed_at") @db.Timestamptz(6)
+  version         Int               @default(1)
+  createdById     String?           @map("created_by_id") @db.Uuid
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  client        Client?        @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  report        TestReport?    @relation(fields: [reportId], references: [id], onDelete: Restrict)
+  handler       User?          @relation("ComplaintHandler", fields: [handlerId], references: [id], onDelete: SetNull)
+  closedBy      User?          @relation("ComplaintClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
+  createdBy     User?          @relation("ComplaintCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  nonconformity Nonconformity? @relation(fields: [nonconformityId], references: [id], onDelete: Restrict)
+
+  @@index([status])
+  @@map("complaints")
+}
+
+enum RiskKind {
+  RIESGO
+  OPORTUNIDAD
+}
+
+enum RiskCategory {
+  IMPARCIALIDAD
+  CONFIDENCIALIDAD
+  TECNICO
+  OPERACIONAL
+  LEGAL
+  OTRO
+}
+
+enum RiskStatus {
+  ABIERTO
+  EN_TRATAMIENTO
+  CERRADO
+}
+
+/// Riesgos y oportunidades (§8.5), incluidos los riesgos a la imparcialidad (§4.1).
+model Risk {
+  id                 String       @id @default(uuid()) @db.Uuid
+  code               String       @unique @db.VarChar(30)
+  kind               RiskKind
+  category           RiskCategory
+  title              String       @db.VarChar(200)
+  description        String       @db.VarChar(4000)
+  likelihood         Int
+  impact             Int
+  treatment          String?      @db.VarChar(4000)
+  residualLikelihood Int?         @map("residual_likelihood")
+  residualImpact     Int?         @map("residual_impact")
+  ownerId            String?      @map("owner_id") @db.Uuid
+  reviewDate         DateTime?    @map("review_date") @db.Date
+  status             RiskStatus   @default(ABIERTO)
+  version            Int          @default(1)
+  createdById        String?      @map("created_by_id") @db.Uuid
+  createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  owner     User? @relation("RiskOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  createdBy User? @relation("RiskCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@map("risks")
+}
+
+enum AuditStatus {
+  PLANIFICADA
+  EN_EJECUCION
+  CERRADA
+  ANULADA
+}
+
+enum FindingType {
+  NO_CONFORMIDAD
+  OBSERVACION
+  OPORTUNIDAD_MEJORA
+}
+
+/// Auditoría interna (§8.8). El auditor líder no audita su propia área.
+model InternalAudit {
+  id            String      @id @default(uuid()) @db.Uuid
+  code          String      @unique @db.VarChar(30)
+  title         String      @db.VarChar(200)
+  scope         String      @db.VarChar(2000)
+  criteria      String      @db.VarChar(1000)
+  area          String?     @db.VarChar(80)
+  plannedDate   DateTime    @map("planned_date") @db.Date
+  leadAuditorId String      @map("lead_auditor_id") @db.Uuid
+  auditeeId     String?     @map("auditee_id") @db.Uuid
+  team          String?     @db.VarChar(500)
+  status        AuditStatus @default(PLANIFICADA)
+  startedAt     DateTime?   @map("started_at") @db.Timestamptz(6)
+  conclusions   String?     @db.VarChar(4000)
+  closedById    String?     @map("closed_by_id") @db.Uuid
+  closedAt      DateTime?   @map("closed_at") @db.Timestamptz(6)
+  cancelReason  String?     @map("cancel_reason") @db.VarChar(1000)
+  version       Int         @default(1)
+  createdById   String?     @map("created_by_id") @db.Uuid
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  leadAuditor User           @relation("AuditLead", fields: [leadAuditorId], references: [id], onDelete: Restrict)
+  auditee     User?          @relation("AuditAuditee", fields: [auditeeId], references: [id], onDelete: SetNull)
+  closedBy    User?          @relation("AuditClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
+  createdBy   User?          @relation("AuditCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  findings    AuditFinding[]
+
+  @@index([status])
+  @@map("internal_audits")
+}
+
+model AuditFinding {
+  id              String      @id @default(uuid()) @db.Uuid
+  auditId         String      @map("audit_id") @db.Uuid
+  number          Int
+  type            FindingType
+  clause          String?     @db.VarChar(60)
+  description     String      @db.VarChar(4000)
+  evidence        String?     @db.VarChar(4000)
+  nonconformityId String?     @unique @map("nonconformity_id") @db.Uuid
+  createdById     String?     @map("created_by_id") @db.Uuid
+  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  audit         InternalAudit  @relation(fields: [auditId], references: [id], onDelete: Restrict)
+  nonconformity Nonconformity? @relation(fields: [nonconformityId], references: [id], onDelete: Restrict)
+  createdBy     User?          @relation("FindingCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@unique([auditId, number])
+  @@map("audit_findings")
+}
+
+enum ReviewStatus {
+  BORRADOR
+  APROBADA
+}
+
+/// Revisión por la dirección (§8.9). Al aprobarla (otra persona) se congela con sus indicadores.
+model ManagementReview {
+  id           String       @id @default(uuid()) @db.Uuid
+  code         String       @unique @db.VarChar(30)
+  reviewDate   DateTime     @map("review_date") @db.Date
+  participants String       @db.VarChar(1000)
+  inputs       String       @db.VarChar(8000)
+  outputs      String       @db.VarChar(8000)
+  indicators   Json?
+  status       ReviewStatus @default(BORRADOR)
+  approvedById String?      @map("approved_by_id") @db.Uuid
+  approvedAt   DateTime?    @map("approved_at") @db.Timestamptz(6)
+  version      Int          @default(1)
+  createdById  String?      @map("created_by_id") @db.Uuid
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  approvedBy User? @relation("ReviewApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  createdBy  User? @relation("ReviewCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@map("management_reviews")
 }

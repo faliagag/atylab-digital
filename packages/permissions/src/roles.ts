@@ -103,6 +103,9 @@ export const BASE_ROLES: BaseRole[] = [
         'reportes',
       ),
       ...g('global', 'ordenes_trabajo:editar'),
+      // Reporta y trata trabajo no conforme; implementa las acciones que se le asignan.
+      ...g('global', 'no_conformidades:ver', 'no_conformidades:crear', 'no_conformidades:editar'),
+      ...g('propio', 'acciones_correctivas:ver', 'acciones_correctivas:editar'),
     ],
   },
   {
@@ -114,6 +117,9 @@ export const BASE_ROLES: BaseRole[] = [
       ...viewOf('sucursal', 'inicio', 'laboratorio', 'ordenes_trabajo', 'equipos', 'documentos'),
       ...g('sucursal', 'muestras:ver', 'muestras:crear', 'muestras:editar'),
       ...g('propio', 'ensayos:ver', 'resultados:ver', 'resultados:crear', 'resultados:editar'),
+      // Puede reportar un trabajo no conforme y ve los que reportó.
+      ...g('propio', 'no_conformidades:ver', 'no_conformidades:crear'),
+      ...g('propio', 'acciones_correctivas:ver', 'acciones_correctivas:editar'),
     ],
   },
   {

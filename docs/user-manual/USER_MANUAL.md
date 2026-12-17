@@ -103,6 +103,16 @@ Indicadores calculados con datos reales, según sus permisos.
 - Puede **comparar su copia**: la huella se calcula en su navegador, sin enviar el archivo.
 - En **Configuración → Organización e informes** se decide si el portal muestra el cliente y si permite descargar el PDF (ambos desactivados por defecto).
 
+## Calidad ISO/IEC 17025
+
+- **Calidad ISO 17025** muestra los indicadores (no conformidades, acciones, quejas, riesgos), las acciones que vencen en 15 días y las próximas auditorías. Pestañas **Quejas** y **Revisión por la dirección**.
+- **Quejas**: _Registrar queja_, luego en su ficha complete acuse de recibo, investigación, decisión y respuesta (_Guardar tratamiento_). _Abrir no conformidad_ crea la NC vinculada. La cierra una persona distinta de quien la trató.
+- **No conformidades**: _Nueva no conformidad_ con origen, descripción, contención e informes afectados. En la ficha: _Tratamiento_ (impacto, causa raíz, si requiere acción correctiva), _Acción correctiva_ (responsable y plazo), _Cerrar_ (otra persona; la ficha indica qué falta) y _Anular_ (sólo registros erróneos).
+- **Acciones correctivas**: el responsable pulsa _Implementar_ y describe la evidencia; otra persona pulsa _Verificar eficacia_.
+- **Riesgos**: matriz de riesgos y oportunidades con probabilidad e impacto de 1 a 5; el nivel es el producto. Los criterios de aceptación los fija su procedimiento.
+- **Auditorías**: _Planificar auditoría_ (el auditor líder no puede ser el responsable del área), _Iniciar_, registrar cada _Hallazgo_ (una no conformidad abre su registro) y _Cerrar auditoría_ con conclusiones.
+- **Revisión por la dirección**: redacte entradas y decisiones; la aprueba otra persona y se guardan los indicadores de ese momento.
+
 ## Gestión documental
 
 - **Gestión documental** es el listado maestro de documentos controlados. Registre el documento (código, tipo, área, responsable y cada cuántos meses se revisa) y suba su **Nueva versión** con la descripción del cambio.
