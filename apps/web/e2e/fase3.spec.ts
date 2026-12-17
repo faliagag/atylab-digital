@@ -141,6 +141,16 @@ test.describe('Fase 3 — laboratorio', () => {
     await jefe.getByRole('button', { name: 'Aprobar y publicar' }).click();
     await expect(jefe.getByText('Vigente').first()).toBeVisible();
 
+    // Fase 4: el laboratorista necesita autorización vigente para ejecutar el método
+    const methodId = methodUrl.split('/').pop()!;
+    const people = await apiCall(jefe, 'get', '/personnel');
+    const labPerson = people.find((p: { fullName: string }) => p.fullName === 'Demo Laboratorista');
+    await apiCall(jefe, 'post', '/personnel/authorizations', {
+      userId: labPerson.id,
+      methodId,
+      basis: 'Autorización de prueba E2E: ensayos supervisados.',
+    });
+
     // Recepción de muestra
     await nav(jefe, 'Muestras');
     await jefe.getByRole('button', { name: 'Recepcionar muestra' }).click();

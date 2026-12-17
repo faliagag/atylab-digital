@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Ban, CheckCircle2, RotateCcw, Undo2, UserPlus } from 'lucide-react';
-import { formatDateTime, formatDecimal } from '@atylab/validation';
+import { formatDateTime, formatDay, formatDecimal } from '@atylab/validation';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { toastError } from '@/lib/errors';
@@ -15,7 +15,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog';
 import { Field, Input, NativeSelect, Textarea } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/misc';
+import { Checkbox, Skeleton } from '@/components/ui/misc';
+import { FitnessBadge } from '@/features/equipment/fitness-badge';
+import type { Fitness } from '@/features/equipment/types';
 import { ReasonDialog } from '@/features/users/reason-dialog';
 import { BackLink, Facts, MiniTable } from '@/features/common/detail';
 import { StatusPill } from '@/features/commercial/status';
@@ -226,6 +228,7 @@ export default function TestRunPage() {
       {dialog === 'assign' && (
         <AssignDialog
           current={r.assignedTo?.id ?? ''}
+          methodId={r.methodVersion.method.id}
           onClose={() => setDialog(null)}
           onConfirm={(assignedToId) => post('assign', { assignedToId }, 'Asignación actualizada')}
         />
@@ -287,7 +290,11 @@ function DataEntry({
   const [preview, setPreview] = React.useState<{ results: Record<string, string> } | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState<'save' | 'submit' | 'preview' | null>(null);
+  const [equipmentIds, setEquipmentIds] = React.useState<string[]>(() =>
+    (run.equipmentUsed ?? []).map((x) => x.equipment.id),
+  );
   React.useEffect(() => {
+    setEquipmentIds((run.equipmentUsed ?? []).map((x) => x.equipment.id));
     setVals(run.inputs ?? {});
     setConditions(run.conditions ?? '');
     setObservations(run.observations ?? '');
@@ -304,13 +311,19 @@ function DataEntry({
           conditions: conditions.trim() || null,
           observations: observations.trim() || null,
           submit,
+          equipmentIds,
           version: run.version,
         },
       });
       toast.success(submit ? 'Registrado para revisión' : 'Datos guardados');
       await onSaved();
     } catch (e) {
-      if (e instanceof ApiError && (e.code === 'CALCULO_INVALIDO' || e.code === 'DATO_INVALIDO'))
+      if (
+        e instanceof ApiError &&
+        ['CALCULO_INVALIDO', 'DATO_INVALIDO', 'EQUIPO_NO_APTO', 'SIN_AUTORIZACION'].includes(
+          e.code ?? '',
+        )
+      )
         setError(e.message);
       else toastError(e);
     } finally {
@@ -363,6 +376,7 @@ function DataEntry({
             </Field>
           ))}
         </div>
+        <EquipmentPicker value={equipmentIds} onChange={setEquipmentIds} />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Condiciones (ambientales u operativas)" htmlFor="cond">
             <Textarea
@@ -417,7 +431,8 @@ function DataEntry({
 }
 
 function ReadOnlyData({ run, def }: { run: TestRun; def: Definition }) {
-  if (!run.inputs && !run.conditions && !run.observations) return null;
+  if (!run.inputs && !run.conditions && !run.observations && !run.equipmentUsed?.length)
+    return null;
   return (
     <Card>
       <CardHeader>
@@ -435,6 +450,31 @@ function ReadOnlyData({ run, def }: { run: TestRun; def: Definition }) {
             ),
             ['Condiciones', run.conditions],
             [
+              'Equipos usados',
+              run.equipmentUsed?.length ? (
+                <ul key="eq" className="space-y-0.5">
+                  {run.equipmentUsed.map((x) => (
+                    <li key={x.equipment.id}>
+                      <Link
+                        className="text-secondary hover:underline"
+                        href={`/equipos/${x.equipment.id}`}
+                      >
+                        {x.equipment.code}
+                      </Link>{' '}
+                      {x.equipment.name}
+                      {x.calibration && (
+                        <span className="text-xs text-muted">
+                          {' '}
+                          · cert. {x.calibration.certificateNumber}, vigente al{' '}
+                          {formatDay(x.calibrationDueAt)}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : null,
+            ],
+            [
               'Observaciones',
               <span key="o" className="whitespace-pre-line">
                 {run.observations}
@@ -449,25 +489,31 @@ function ReadOnlyData({ run, def }: { run: TestRun; def: Definition }) {
 
 function AssignDialog({
   current,
+  methodId,
   onClose,
   onConfirm,
 }: {
   current: string;
+  methodId?: string;
   onClose: () => void;
   onConfirm: (id: string | null) => Promise<unknown>;
 }) {
   const { data = [] } = useQuery({
-    queryKey: ['test-runs', 'assignees'],
+    queryKey: ['test-runs', 'assignees', methodId],
     queryFn: () =>
-      api<{ id: string; fullName: string; branches: string[] }[]>('/test-runs/assignees'),
+      api<{ id: string; fullName: string; branches: string[]; authorized: boolean }[]>(
+        '/test-runs/assignees',
+        { query: { methodId } },
+      ),
   });
+  const chosen = data.find((u) => u.id === sel);
   const [sel, setSel] = React.useState(current);
   const [busy, setBusy] = React.useState(false);
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent
         title="Asignar ensayo"
-        description="Sólo se listan personas con permiso para registrar resultados. La verificación de competencias y autorizaciones por método se incorpora en la Fase 4."
+        description="Se listan las personas con permiso para registrar resultados. Si el laboratorio exige autorización por método, sólo pueden asignarse las autorizadas."
       >
         <Field label="Responsable" htmlFor="as-user">
           <NativeSelect id="as-user" value={sel} onChange={(e) => setSel(e.target.value)}>
@@ -476,10 +522,16 @@ function AssignDialog({
               <option key={u.id} value={u.id}>
                 {u.fullName}
                 {u.branches.length ? ` · ${u.branches.join(', ')}` : ''}
+                {u.authorized ? ' · autorizado' : ' · sin autorización vigente'}
               </option>
             ))}
           </NativeSelect>
         </Field>
+        {chosen && !chosen.authorized && (
+          <p className="text-sm text-warning">
+            {chosen.fullName} no tiene una autorización vigente para este método.
+          </p>
+        )}
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
             Cancelar
@@ -540,5 +592,85 @@ function ApproveDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+interface EquipmentOption {
+  id: string;
+  code: string;
+  name: string;
+  category: string;
+  fitness: Fitness;
+}
+
+/** Selección de equipos del ensayo. Al registrar para revisión todos deben estar aptos. */
+function EquipmentPicker({
+  value,
+  onChange,
+}: {
+  value: string[];
+  onChange: (ids: string[]) => void;
+}) {
+  const { data = [], isLoading } = useQuery({
+    queryKey: ['test-runs', 'equipment-options'],
+    queryFn: () => api<EquipmentOption[]>('/test-runs/equipment-options'),
+  });
+  const [q, setQ] = React.useState('');
+  const term = q.trim().toLowerCase();
+  const shown = data.filter(
+    (e) =>
+      value.includes(e.id) ||
+      !term ||
+      `${e.code} ${e.name} ${e.category}`.toLowerCase().includes(term),
+  );
+  const toggle = (id: string) =>
+    onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <p className="text-sm font-medium">Equipos utilizados</p>
+          <p className="text-xs text-muted">
+            Al registrar para revisión cada equipo debe estar apto; se guarda su calibración
+            vigente.
+          </p>
+        </div>
+        <Input
+          className="max-w-xs"
+          placeholder="Buscar equipo"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          aria-label="Buscar equipo"
+        />
+      </div>
+      {isLoading ? (
+        <Skeleton className="h-16" />
+      ) : !data.length ? (
+        <p className="text-sm text-muted">No hay equipos registrados.</p>
+      ) : (
+        <div className="max-h-56 overflow-y-auto rounded-md border border-border">
+          {shown.map((e) => (
+            <label
+              key={e.id}
+              className="flex cursor-pointer items-center gap-3 border-b border-border/60 px-3 py-2 text-sm last:border-0 hover:bg-background"
+            >
+              <Checkbox
+                checked={value.includes(e.id)}
+                onCheckedChange={() => toggle(e.id)}
+                aria-label={`Usar ${e.code}`}
+              />
+              <span className="font-mono text-xs">{e.code}</span>
+              <span className="flex-1">
+                {e.name} <span className="text-xs text-muted">· {e.category}</span>
+                {!e.fitness.apto && (
+                  <span className="block text-xs text-danger">{e.fitness.motivos.join(' · ')}</span>
+                )}
+              </span>
+              <FitnessBadge fitness={e.fitness} />
+            </label>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

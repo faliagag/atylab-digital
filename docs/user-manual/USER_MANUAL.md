@@ -61,7 +61,21 @@ Indicadores calculados con datos reales, según sus permisos.
 
 ## Ensayos y resultados
 
-- **Ensayos → Mis ensayos** muestra lo asignado a usted. Ingrese los datos, use **Guardar borrador** si debe continuar después y **Registrar para revisión** al terminar: el sistema calcula y guarda la traza del cálculo.
+- **Ensayos → Mis ensayos** muestra lo asignado a usted. Ingrese los datos, marque los **equipos utilizados**, use **Guardar borrador** si debe continuar después y **Registrar para revisión** al terminar: el sistema calcula y guarda la traza del cálculo.
 - **Por revisar** (revisor técnico): revise datos, fórmulas y valores sin redondear; **Aprobar** o **Devolver** con observaciones. Nadie puede aprobar un ensayo que ejecutó.
 - Un ensayo aprobado no se edita. Si hay un error, el jefe de laboratorio usa **Registrar corrección**: se crea un ensayo nuevo y el original se conserva como evidencia.
 - **Resultados** lista los resultados aprobados vigentes. Los números se muestran con coma decimal.
+- Para registrar un ensayo debe tener una autorización vigente para ese método, y cada equipo marcado debe estar **Apto**. Si no lo está, el sistema indica el motivo (por ejemplo, calibración vencida).
+
+## Equipos y calibraciones
+
+- **Equipos** lista el inventario con su **aptitud**: un equipo es apto si está operativo y su última calibración aprobada (y verificación intermedia, si aplica) es conforme y no está vencida. La aptitud se calcula cada vez; no se edita a mano.
+- En la ficha del equipo, el encargado registra **Calibración** (certificado, laboratorio, fecha y vencimiento; si deja vacío el vencimiento se calcula con el intervalo), **Verificación** y **Mantenimiento**. Una calibración queda **Por aprobar** hasta que otra persona la aprueba.
+- Un resultado **No conforme** deja el equipo **Fuera de servicio**. Para volver a usarlo, use **Estado** con un motivo. Un equipo **dado de baja** no vuelve a usarse; su historial se conserva.
+- **Calibraciones** muestra los certificados por aprobar y el programa de vencimientos (vencidos y próximos 30, 60, 90 días o 12 meses).
+
+## Personal y competencias
+
+- **Personal y competencias** lista al personal interno con sus métodos autorizados y una **matriz** personas × métodos (✓ vigente, S suspendida, V vencida).
+- En la ficha de una persona, el jefe de laboratorio usa **Autorizar método** indicando la evidencia de competencia y, si corresponde, una vigencia. Nadie puede autorizarse a sí mismo. Las autorizaciones se pueden suspender, reactivar o revocar (definitivo), siempre con motivo.
+- **Registrar formación** deja constancia de cursos e inducciones.

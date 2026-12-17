@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsIn,
   IsInt,
@@ -34,6 +36,16 @@ export class RunDataDto {
   @ApiPropertyOptional() @IsOptional() @TrimToNull() @IsString() @MaxLength(2000) observations?:
     | string
     | null;
+  @ApiPropertyOptional({
+    description:
+      'Equipos usados; al registrar deben estar aptos (calibración y verificación vigentes)',
+    type: [String],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsUUID('4', { each: true })
+  equipmentIds?: string[];
   @ApiPropertyOptional({
     description: 'true = registrar para revisión (calcula y bloquea la edición)',
   })

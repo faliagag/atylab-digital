@@ -69,8 +69,15 @@ async function main() {
 
   const admin = await new Session('admin').login(adminEmail, adminPassword);
   const methods = await admin.call('GET', '/test-methods?q=DEMO-COMP');
-  if ((methods.data ?? []).some((m: Json) => m.code === 'DEMO-COMP')) {
-    console.log('El contenido de demostración ya existe. Nada que hacer.');
+  const existing = (methods.data ?? []).find((m: Json) => m.code === 'DEMO-COMP');
+  if (existing) {
+    // Instalaciones anteriores a la Fase 4: completa equipos y autorizaciones si faltan.
+    const added = await seedMetrology(existing.id as string);
+    console.log(
+      added
+        ? 'Equipos, calibraciones y autorizaciones de demostración cargados.'
+        : 'El contenido de demostración ya existe. Nada que hacer.',
+    );
     return;
   }
   // Reutiliza lo creado por una ejecución anterior interrumpida (campos únicos).
@@ -258,6 +265,9 @@ async function main() {
   const labUser = (assignees as unknown as Json[]).find((u) => u.fullName === 'Demo Laboratorista');
   if (!labUser) throw new Error('No se encontró el usuario demo laboratorista');
   const lab = await new Session('lab').login('laboratorista@demo.atylab.local', DEMO_PASSWORD);
+  await seedMetrology(method.id);
+  const equipment = await jefe.call('GET', '/equipment?q=DEMO&apto=true');
+  const equipmentIds = (equipment.data as Json[]).map((e) => e.id as string);
   const rev = await new Session('rev').login('revisor.tecnico@demo.atylab.local', DEMO_PASSWORD);
 
   const samples: [string, string, string, 'aprobar' | 'registrar' | 'asignar'][] = [
@@ -289,6 +299,7 @@ async function main() {
     r = await lab.call('PUT', `/test-runs/${runId}/data`, {
       inputs: { carga, diametro: '150.1' },
       conditions: 'Temperatura 21 °C',
+      equipmentIds,
       submit: true,
       version: r.version,
     });
@@ -296,6 +307,71 @@ async function main() {
     await rev.call('POST', `/test-runs/${runId}/approve`, { version: r.version, note: 'Conforme' });
   }
   console.log('Contenido de demostración cargado.');
+}
+
+/**
+ * Equipos ficticios con calibraciones aprobadas (registra el encargado de equipos, aprueba el
+ * jefe de laboratorio) y la autorización del laboratorista demo para el método de ejemplo.
+ * Los certificados son ficticios y llevan "DEMO" en su número. Devuelve false si ya existían.
+ */
+async function seedMetrology(methodId: string): Promise<boolean> {
+  const jefe = await new Session('jefe').login('jefe.laboratorio@demo.atylab.local', DEMO_PASSWORD);
+  const found = await jefe.call('GET', '/equipment?q=PRE-DEMO-01');
+  if ((found.data ?? []).length) return false;
+  const enc = await new Session('equipos').login(
+    'encargado.equipos@demo.atylab.local',
+    DEMO_PASSWORD,
+  );
+  const items: [string, string, string, string, boolean][] = [
+    ['PRE-DEMO-01', 'Prensa de compresión (demo)', 'Prensa', '0 a 2000 kN', true],
+    ['PIE-DEMO-01', 'Pie de metro digital (demo)', 'Instrumento dimensional', '0 a 300 mm', true],
+    ['BAL-DEMO-01', 'Balanza de precisión (demo)', 'Balanza', '0 a 6200 g', false],
+  ];
+  for (const [code, name, category, measuringRange, calibrate] of items) {
+    const e = await enc.call('POST', '/equipment', {
+      code,
+      name,
+      category,
+      measuringRange,
+      location: 'Sala de ensayos (demo)',
+      requiresCalibration: true,
+      calibrationIntervalDays: 365,
+      maintenanceIntervalDays: 180,
+      acceptanceCriteria: 'Criterio ilustrativo de demostración; lo define el laboratorio.',
+    });
+    // La balanza queda sin calibración aprobada para mostrar un equipo "no apto".
+    if (!calibrate) continue;
+    const cal = await enc.call('POST', `/equipment/${e.id}/calibrations`, {
+      certificateNumber: `DEMO-CAL-${code}`,
+      provider: 'Laboratorio de calibración (demo)',
+      calibratedAt: iso(-30),
+      result: 'CONFORME',
+      evaluation: 'Certificado ficticio de demostración.',
+    });
+    await jefe.call('POST', `/calibrations/${cal.id}/approve`, { version: cal.version });
+  }
+  const people = await jefe.call('GET', '/personnel');
+  const labUser = (people as unknown as Json[]).find((u) => u.fullName === 'Demo Laboratorista');
+  if (labUser) {
+    const auths = await jefe.call('GET', `/personnel/authorizations?userId=${labUser.id}`);
+    if (
+      !(auths as unknown as Json[]).some((a) => a.method.id === methodId && a.status !== 'REVOCADA')
+    )
+      await jefe.call('POST', '/personnel/authorizations', {
+        userId: labUser.id,
+        methodId,
+        basis: 'Autorización de demostración: formación interna y ensayos supervisados ficticios.',
+        authorizedAt: iso(-60),
+      });
+    await jefe.call('POST', '/personnel/trainings', {
+      userId: labUser.id,
+      title: 'Inducción al laboratorio (demo)',
+      provider: 'ATYLAB (demo)',
+      completedAt: iso(-90),
+      hours: '8',
+    });
+  }
+  return true;
 }
 
 main().catch((e) => {

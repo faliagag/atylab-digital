@@ -1,6 +1,18 @@
 # Estado del desarrollo
 
-Última actualización: 10-12-2026 · Fase actual: **3 completada** → siguiente: **Fase 4 (equipos, calibraciones y competencias)**
+Última actualización: 17-12-2026 · Fase actual: **4 completada** → siguiente: **Fase 5 (gestión documental, informes PDF y plantillas)**
+
+## Fase 4 — Equipos, calibraciones y competencias (implementado)
+
+- Migración `20261217200000_fase4_equipos_competencias`: equipos, calibraciones, verificaciones intermedias, mantenimientos, equipos usados por ensayo, autorizaciones del personal por método y formación.
+- Protecciones en la base de datos: los equipos no se eliminan (se dan de baja); una calibración sólo cambia mientras está registrada y la aprueba una persona distinta de quien la registró; verificaciones, mantenimientos y formación no se modifican ni eliminan; una autorización revocada es definitiva; nadie puede autorizarse a sí mismo; sólo una autorización no revocada por persona y método; los equipos de un ensayo aprobado quedan congelados.
+- **Aptitud del equipo** (calculada, no almacenada): operativo + última calibración aprobada conforme y no vencida (si requiere calibración) + última verificación conforme y no vencida (si requiere verificación). Cada motivo de no aptitud se informa en español. Fechas en hora de Chile.
+- **Calibraciones:** registro con certificado, laboratorio, fecha y vencimiento (calculado con el intervalo si se omite) → aprobación por otra persona o anulación con motivo. Una calibración o verificación no conforme deja el equipo fuera de servicio. Programa de vencimientos (calibración, verificación y mantenimiento) y bandeja de certificados por aprobar.
+- **Competencias:** autorización por persona y método con evidencia, vigencia opcional, suspensión, reactivación (no la propia) y revocación con motivo; matriz personas × métodos; registro de formación.
+- **Bloqueo en ensayos:** sólo se asigna y sólo registra resultados quien tiene autorización vigente para el método (configurable con `laboratorio.exigirAutorizacionPersonal`, activo por defecto); al registrar para revisión todos los equipos usados deben estar aptos (`EQUIPO_NO_APTO`) y se guarda la calibración vigente y sus vencimientos como evidencia para el informe.
+- **Web:** Equipos (inventario con aptitud, filtros, ficha con calibraciones, verificaciones, mantenimientos y uso en ensayos), Calibraciones (por aprobar y vencimientos), Personal y competencias (personas, matriz, ficha con autorizaciones y formación), selector de equipos e indicador de autorización al asignar en el ensayo.
+- Contenido demo: tres equipos ficticios (dos calibrados, uno sin calibración para mostrar "no apto"), autorización y formación del laboratorista demo. Los certificados son ficticios y llevan "DEMO" en su número.
+- No se cargaron equipos ni certificados reales: ATYLAB debe entregar su inventario, certificados y matriz de competencias. Los criterios de aceptación los define el laboratorio.
 
 ## Fase 3 — Laboratorio: muestras, métodos y ensayos (implementado)
 
@@ -38,18 +50,20 @@
 - Infraestructura: Dockerfiles, docker-compose (prod y dev), Nginx con TLS y límites, respaldo cifrado, restauración y prueba de restauración.
 - Documentación: README, arquitectura, base de datos, API, seguridad, firmas (diseño), ISO 17025, despliegue, respaldos, recuperación, manuales.
 
-## Pruebas ejecutadas (10-12-2026)
+## Pruebas ejecutadas (17-12-2026)
 
 | Suite                                                                                                                                                                                                                                   | Resultado |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
 | `@atylab/permissions` (catálogo, roles base, evaluación)                                                                                                                                                                                | 9/9 ✅    |
 | `@atylab/validation` incluye formato decimal chileno                                                                                                                                                                                    | 13/13 ✅  |
 | `@atylab/calculations` (fórmulas, precedencia, decimales exactos, redondeo, rechazo de código arbitrario)                                                                                                                               | 7/7 ✅    |
-| API unitarias (TOTP, AES-GCM, cadena de hash, totales CLP/IVA, máquina de estados OT, antigüedad CxC, mensajes de validación)                                                                                                           | 21/21 ✅  |
+| API unitarias (TOTP, AES-GCM, cadena de hash, totales CLP/IVA, máquina de estados OT, antigüedad CxC, mensajes de validación, aptitud de equipos)                                                                                       | 27/27 ✅  |
 | API integración con PostgreSQL (auth, bloqueo, MFA, refresh, CSRF, RBAC, anti-escalamiento, aislamiento cliente, concurrencia, bitácora inmutable, detección de manipulación)                                                           | 21/21 ✅  |
 | API integración Fase 2 (folios, totales, autorizaciones, versiones, conversión, transiciones, cierre con excepción, alcance por sucursal, cobros, pagos, CxC, bitácora)                                                                 | 18/18 ✅  |
 | API integración Fase 3 (tipos de muestra, validación de métodos, publicación por otra persona, custodia inmutable, alcance por sucursal, registro, revisión independiente, inmutabilidad del aprobado, corrección, resultados vigentes) | 15/15 ✅  |
+| API integración Fase 4 (inventario, aptitud, calibración aprobada por otra persona, no conformidad → fuera de servicio, verificaciones, mantenimiento, autorizaciones, bloqueo en ensayos, congelamiento, bitácora)                     | 13/13 ✅  |
 | Web E2E Playwright en Chrome (Fase 1, flujo comercial y flujo de laboratorio con 4 usuarios: redacta, publica, ejecuta, aprueba)                                                                                                        | 5/5 ✅    |
+| Web E2E Fase 4 (encargado registra equipo y calibración, jefe aprueba, laboratorista usa el equipo en un ensayo) sobre base demo nueva                                                                                                  | 1/1 ✅    |
 | Respaldo cifrado + restauración en base nueva (triggers incluidos)                                                                                                                                                                      | ✅ manual |
 
 ## Errores / pendientes conocidos

@@ -72,7 +72,8 @@ model Branch {
   users        UserBranch[]
   workOrders   WorkOrder[]
 
-  samples Sample[]
+  samples   Sample[]
+  equipment Equipment[]
 
   @@index([organizationId])
   @@map("branches")
@@ -143,6 +144,17 @@ model User {
   testRunsAssigned  TestRun[]     @relation("TestRunAssignedTo")
   testRunsPerformed TestRun[]     @relation("TestRunPerformedBy")
   testRunsReviewed  TestRun[]     @relation("TestRunReviewedBy")
+
+  equipmentResponsible   Equipment[]              @relation("EquipmentResponsible")
+  calibrationsRecorded   EquipmentCalibration[]   @relation("CalibrationRecordedBy")
+  calibrationsApproved   EquipmentCalibration[]   @relation("CalibrationApprovedBy")
+  verificationsPerformed EquipmentVerification[]  @relation("VerificationPerformedBy")
+  maintenancesRecorded   EquipmentMaintenance[]   @relation("MaintenanceRecordedBy")
+  authorizations         PersonnelAuthorization[] @relation("AuthorizationUser")
+  authorizationsGranted  PersonnelAuthorization[] @relation("AuthorizationGrantedBy")
+  authorizationsRevoked  PersonnelAuthorization[] @relation("AuthorizationRevokedBy")
+  trainings              PersonnelTraining[]      @relation("TrainingUser")
+  trainingsRecorded      PersonnelTraining[]      @relation("TrainingRecordedBy")
 
   @@index([organizationId])
   @@index([status])
@@ -940,7 +952,8 @@ model TestMethod {
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  versions TestMethodVersion[]
+  versions       TestMethodVersion[]
+  authorizations PersonnelAuthorization[]
 
   @@map("test_methods")
 }
@@ -1014,14 +1027,15 @@ model TestRun {
   createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  sample        Sample            @relation(fields: [sampleId], references: [id], onDelete: Restrict)
-  methodVersion TestMethodVersion @relation(fields: [methodVersionId], references: [id], onDelete: Restrict)
-  assignedTo    User?             @relation("TestRunAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
-  performedBy   User?             @relation("TestRunPerformedBy", fields: [performedById], references: [id], onDelete: SetNull)
-  reviewedBy    User?             @relation("TestRunReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
-  supersedes    TestRun?          @relation("TestRunSupersedes", fields: [supersedesId], references: [id], onDelete: Restrict)
-  supersededBy  TestRun?          @relation("TestRunSupersedes")
+  sample        Sample             @relation(fields: [sampleId], references: [id], onDelete: Restrict)
+  methodVersion TestMethodVersion  @relation(fields: [methodVersionId], references: [id], onDelete: Restrict)
+  assignedTo    User?              @relation("TestRunAssignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+  performedBy   User?              @relation("TestRunPerformedBy", fields: [performedById], references: [id], onDelete: SetNull)
+  reviewedBy    User?              @relation("TestRunReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  supersedes    TestRun?           @relation("TestRunSupersedes", fields: [supersedesId], references: [id], onDelete: Restrict)
+  supersededBy  TestRun?           @relation("TestRunSupersedes")
   results       TestResult[]
+  equipmentUsed TestRunEquipment[]
 
   @@index([sampleId])
   @@index([status])
@@ -1044,4 +1058,220 @@ model TestResult {
 
   @@unique([testRunId, key])
   @@map("test_results")
+}
+
+// -----------------------------------------------------------------------------
+// FASE 4 — EQUIPOS, CALIBRACIONES, VERIFICACIONES, MANTENIMIENTO Y COMPETENCIAS
+// -----------------------------------------------------------------------------
+
+enum EquipmentStatus {
+  OPERATIVO
+  FUERA_DE_SERVICIO
+  DADO_DE_BAJA
+
+  @@map("equipment_status")
+}
+
+/// Equipo de medición o ensayo del laboratorio. Su aptitud (calibración y verificación vigentes)
+/// se calcula a partir de los registros aprobados; no se guarda como bandera editable.
+model Equipment {
+  id                       String          @id @default(uuid()) @db.Uuid
+  /// Código interno de inventario que asigna el laboratorio
+  code                     String          @unique @db.VarChar(30)
+  name                     String          @db.VarChar(200)
+  category                 String          @db.VarChar(80)
+  brand                    String?         @db.VarChar(80)
+  model                    String?         @db.VarChar(80)
+  serialNumber             String?         @map("serial_number") @db.VarChar(80)
+  /// Rango y resolución tal como los declara el laboratorio (texto libre, no se interpreta)
+  measuringRange           String?         @map("measuring_range") @db.VarChar(200)
+  resolution               String?         @db.VarChar(80)
+  branchId                 String?         @map("branch_id") @db.Uuid
+  location                 String?         @db.VarChar(120)
+  responsibleId            String?         @map("responsible_id") @db.Uuid
+  status                   EquipmentStatus @default(OPERATIVO)
+  statusReason             String?         @map("status_reason") @db.VarChar(1000)
+  requiresCalibration      Boolean         @default(true) @map("requires_calibration")
+  calibrationIntervalDays  Int?            @map("calibration_interval_days")
+  requiresVerification     Boolean         @default(false) @map("requires_verification")
+  verificationIntervalDays Int?            @map("verification_interval_days")
+  maintenanceIntervalDays  Int?            @map("maintenance_interval_days")
+  /// Criterio de aceptación de la calibración/verificación definido por el laboratorio
+  acceptanceCriteria       String?         @map("acceptance_criteria") @db.VarChar(2000)
+  notes                    String?         @db.VarChar(2000)
+  version                  Int             @default(1)
+  createdAt                DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  branch        Branch?                 @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  responsible   User?                   @relation("EquipmentResponsible", fields: [responsibleId], references: [id], onDelete: SetNull)
+  calibrations  EquipmentCalibration[]
+  verifications EquipmentVerification[]
+  maintenances  EquipmentMaintenance[]
+  testRuns      TestRunEquipment[]
+
+  @@index([status])
+  @@index([branchId])
+  @@map("equipment")
+}
+
+enum ConformityResult {
+  CONFORME
+  NO_CONFORME
+
+  @@map("conformity_result")
+}
+
+enum CalibrationStatus {
+  REGISTRADA
+  APROBADA
+  ANULADA
+
+  @@map("calibration_status")
+}
+
+/// Calibración externa o interna respaldada por un certificado. Sólo cuenta para la aptitud del
+/// equipo una vez aprobada por una persona distinta de quien la registró; aprobada es inmutable.
+model EquipmentCalibration {
+  id                String            @id @default(uuid()) @db.Uuid
+  equipmentId       String            @map("equipment_id") @db.Uuid
+  certificateNumber String            @map("certificate_number") @db.VarChar(80)
+  provider          String            @db.VarChar(200)
+  calibratedAt      DateTime          @map("calibrated_at") @db.Date
+  dueAt             DateTime          @map("due_at") @db.Date
+  result            ConformityResult
+  /// Errores/incertidumbres informados y su evaluación contra el criterio de aceptación
+  evaluation        String?           @db.VarChar(2000)
+  status            CalibrationStatus @default(REGISTRADA)
+  recordedById      String            @map("recorded_by_id") @db.Uuid
+  recordedAt        DateTime          @default(now()) @map("recorded_at") @db.Timestamptz(6)
+  approvedById      String?           @map("approved_by_id") @db.Uuid
+  approvedAt        DateTime?         @map("approved_at") @db.Timestamptz(6)
+  cancelReason      String?           @map("cancel_reason") @db.VarChar(1000)
+  version           Int               @default(1)
+
+  equipment  Equipment          @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+  recordedBy User               @relation("CalibrationRecordedBy", fields: [recordedById], references: [id], onDelete: Restrict)
+  approvedBy User?              @relation("CalibrationApprovedBy", fields: [approvedById], references: [id], onDelete: Restrict)
+  testRuns   TestRunEquipment[]
+
+  @@index([equipmentId, status, dueAt])
+  @@map("equipment_calibrations")
+}
+
+/// Verificación intermedia (comprobación interna entre calibraciones). Registro inmutable.
+model EquipmentVerification {
+  id            String           @id @default(uuid()) @db.Uuid
+  equipmentId   String           @map("equipment_id") @db.Uuid
+  performedAt   DateTime         @map("performed_at") @db.Date
+  nextDueAt     DateTime?        @map("next_due_at") @db.Date
+  result        ConformityResult
+  /// Patrón o referencia utilizada, lecturas y conclusión
+  details       String           @db.VarChar(2000)
+  performedById String           @map("performed_by_id") @db.Uuid
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  equipment   Equipment @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+  performedBy User      @relation("VerificationPerformedBy", fields: [performedById], references: [id], onDelete: Restrict)
+
+  @@index([equipmentId, performedAt])
+  @@map("equipment_verifications")
+}
+
+enum MaintenanceType {
+  PREVENTIVA
+  CORRECTIVA
+
+  @@map("maintenance_type")
+}
+
+/// Mantenimiento preventivo o correctivo. Registro inmutable.
+model EquipmentMaintenance {
+  id           String          @id @default(uuid()) @db.Uuid
+  equipmentId  String          @map("equipment_id") @db.Uuid
+  type         MaintenanceType
+  performedAt  DateTime        @map("performed_at") @db.Date
+  performedBy  String          @map("performed_by") @db.VarChar(200)
+  description  String          @db.VarChar(2000)
+  nextDueAt    DateTime?       @map("next_due_at") @db.Date
+  recordedById String          @map("recorded_by_id") @db.Uuid
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  equipment  Equipment @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+  recordedBy User      @relation("MaintenanceRecordedBy", fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@index([equipmentId, performedAt])
+  @@map("equipment_maintenances")
+}
+
+/// Equipos usados en un ensayo, con la calibración vigente al momento del registro (trazabilidad).
+model TestRunEquipment {
+  testRunId         String    @map("test_run_id") @db.Uuid
+  equipmentId       String    @map("equipment_id") @db.Uuid
+  calibrationId     String?   @map("calibration_id") @db.Uuid
+  /// Vencimientos vigentes al registrar el ensayo (copia para el informe)
+  calibrationDueAt  DateTime? @map("calibration_due_at") @db.Date
+  verificationDueAt DateTime? @map("verification_due_at") @db.Date
+
+  testRun     TestRun               @relation(fields: [testRunId], references: [id], onDelete: Restrict)
+  equipment   Equipment             @relation(fields: [equipmentId], references: [id], onDelete: Restrict)
+  calibration EquipmentCalibration? @relation(fields: [calibrationId], references: [id], onDelete: Restrict)
+
+  @@id([testRunId, equipmentId])
+  @@index([equipmentId])
+  @@map("test_run_equipment")
+}
+
+enum AuthorizationStatus {
+  VIGENTE
+  SUSPENDIDA
+  REVOCADA
+
+  @@map("authorization_status")
+}
+
+/// Autorización de una persona para ejecutar un método de ensayo (competencia demostrada).
+/// La otorga alguien distinto de la persona autorizada.
+model PersonnelAuthorization {
+  id           String              @id @default(uuid()) @db.Uuid
+  userId       String              @map("user_id") @db.Uuid
+  methodId     String              @map("method_id") @db.Uuid
+  status       AuthorizationStatus @default(VIGENTE)
+  /// Evidencia de la competencia: formación, ensayos supervisados, comparación con resultados de referencia
+  basis        String              @db.VarChar(2000)
+  authorizedAt DateTime            @map("authorized_at") @db.Date
+  validUntil   DateTime?           @map("valid_until") @db.Date
+  grantedById  String              @map("granted_by_id") @db.Uuid
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  revokedById  String?             @map("revoked_by_id") @db.Uuid
+  revokedAt    DateTime?           @map("revoked_at") @db.Timestamptz(6)
+  revokeReason String?             @map("revoke_reason") @db.VarChar(1000)
+  version      Int                 @default(1)
+
+  user      User       @relation("AuthorizationUser", fields: [userId], references: [id], onDelete: Restrict)
+  method    TestMethod @relation(fields: [methodId], references: [id], onDelete: Restrict)
+  grantedBy User       @relation("AuthorizationGrantedBy", fields: [grantedById], references: [id], onDelete: Restrict)
+  revokedBy User?      @relation("AuthorizationRevokedBy", fields: [revokedById], references: [id], onDelete: Restrict)
+
+  @@index([userId, methodId, status])
+  @@map("personnel_authorizations")
+}
+
+/// Formación recibida por una persona. Registro inmutable.
+model PersonnelTraining {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  title        String   @db.VarChar(200)
+  provider     String?  @db.VarChar(200)
+  completedAt  DateTime @map("completed_at") @db.Date
+  hours        Decimal? @db.Decimal(6, 1)
+  notes        String?  @db.VarChar(1000)
+  recordedById String   @map("recorded_by_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user       User @relation("TrainingUser", fields: [userId], references: [id], onDelete: Restrict)
+  recordedBy User @relation("TrainingRecordedBy", fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@index([userId, completedAt])
+  @@map("personnel_trainings")
 }

@@ -68,6 +68,12 @@ describe('Fase 3 — Laboratorio: muestras, métodos y ensayos (integración con
 
   beforeAll(async () => {
     ({ app, prisma } = await createTestApp());
+    // Las autorizaciones por competencia (Fase 4) se prueban en fase4.e2e-spec.ts.
+    await prisma.systemSetting.upsert({
+      where: { key: 'laboratorio' },
+      create: { key: 'laboratorio', value: { exigirAutorizacionPersonal: false } },
+      update: { value: { exigirAutorizacionPersonal: false } },
+    });
     branchId = (await prisma.branch.findFirstOrThrow({ orderBy: { createdAt: 'asc' } })).id;
     const sa = await user('superadministrador');
     admin = sa.b;
@@ -96,7 +102,10 @@ describe('Fase 3 — Laboratorio: muestras, métodos y ensayos (integración con
       v = (await admin.send('post', `/work-orders/${woId}/transition`, { to, version: v })).body
         .version;
   });
-  afterAll(async () => app?.close());
+  afterAll(async () => {
+    await prisma?.systemSetting.deleteMany({ where: { key: 'laboratorio' } });
+    await app?.close();
+  });
 
   describe('Configuración técnica', () => {
     it('tipos de muestra sólo los administra el laboratorio', async () => {

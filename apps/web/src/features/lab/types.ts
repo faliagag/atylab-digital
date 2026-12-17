@@ -109,6 +109,12 @@ export interface TestRun {
   performedBy: { id: string; fullName: string } | null;
   reviewedBy?: { id: string; fullName: string } | null;
   results?: ResultRow[];
+  equipmentUsed?: {
+    calibrationDueAt: string | null;
+    verificationDueAt: string | null;
+    equipment: { id: string; code: string; name: string; category: string };
+    calibration: { id: string; certificateNumber: string } | null;
+  }[];
   supersedes?: { id: string; code: string } | null;
   supersededBy?: { id: string; code: string } | null;
 }
