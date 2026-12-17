@@ -54,6 +54,14 @@ const MAP: Record<string, [string, Tone]> = {
   // Informes y documentos
   EMITIDO: ['Emitido', 'success'],
   REEMPLAZADO: ['Reemplazado', 'neutral'],
+  // Calidad
+  ABIERTA: ['Abierta', 'warning'],
+  EN_TRATAMIENTO: ['En tratamiento', 'info'],
+  IMPLEMENTADA: ['Implementada, por verificar', 'warning'],
+  EFICAZ: ['Eficaz', 'success'],
+  NO_EFICAZ: ['No eficaz', 'danger'],
+  ABIERTO: ['Abierto', 'warning'],
+  CERRADO: ['Cerrado', 'primary'],
 };
 
 export const STATUS_LABEL = (s: string) => MAP[s]?.[0] ?? s;

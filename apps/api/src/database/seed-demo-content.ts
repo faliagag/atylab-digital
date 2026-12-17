@@ -100,8 +100,9 @@ async function main() {
     // Instalaciones anteriores a la Fase 4: completa equipos y autorizaciones si faltan.
     const added = await seedMetrology(existing.id as string);
     const docs = await seedReportsAndDocuments(admin);
+    const quality = await seedQuality();
     console.log(
-      added || docs
+      added || docs || quality
         ? 'Contenido de demostración de fases nuevas cargado.'
         : 'El contenido de demostración ya existe. Nada que hacer.',
     );
@@ -334,6 +335,7 @@ async function main() {
     await rev.call('POST', `/test-runs/${runId}/approve`, { version: r.version, note: 'Conforme' });
   }
   await seedReportsAndDocuments(admin);
+  await seedQuality();
   console.log('Contenido de demostración cargado.');
 }
 
@@ -476,6 +478,57 @@ async function seedReportsAndDocuments(admin: Session): Promise<boolean> {
     // Aprueba el superadministrador demo (persona distinta de quien la subió)
     await admin.call('POST', `/documents/versions/${v.id}/approve`, { version: v.version });
   }
+  return true;
+}
+
+/**
+ * Registros de calidad ficticios (Fase 7), marcados "(demo)": un riesgo de imparcialidad, una
+ * auditoría interna planificada y una no conformidad con su acción correctiva pendiente.
+ * Devuelve false si ya existían.
+ */
+async function seedQuality(): Promise<boolean> {
+  const cal = await as('encargado.calidad@demo.atylab.local');
+  const risks = (await cal.call('GET', '/quality/risks')) as unknown as Json[];
+  if (risks.some((r) => String(r.title).includes('(demo)'))) return false;
+  const people = (await cal.call('GET', '/nonconformities/people')) as unknown as Json[];
+  const byName = (part: string) => people.find((p) => String(p.fullName).includes(part))?.id;
+  const me = (await cal.call('GET', '/auth/me')).id as string;
+  const jefe = byName('Jefe') ?? people.find((p) => p.id !== me)?.id;
+  await cal.call('POST', '/quality/risks', {
+    kind: 'RIESGO',
+    category: 'IMPARCIALIDAD',
+    title: 'Presión comercial sobre plazos de informes (demo)',
+    description:
+      'Registro de ejemplo: un cliente relevante podría presionar para acelerar resultados.',
+    likelihood: 2,
+    impact: 4,
+    treatment: 'Ejemplo de tratamiento: separación de funciones comerciales y técnicas.',
+    ownerId: me,
+    reviewDate: iso(90),
+  });
+  await cal.call('POST', '/quality/audits', {
+    title: 'Auditoría interna de ensayos de hormigón (demo)',
+    scope: 'Registro de ejemplo: recepción de muestras, ensayos e informes.',
+    criteria: 'ISO/IEC 17025 cláusulas 7.4 a 7.8',
+    area: 'Laboratorio',
+    plannedDate: iso(30),
+    leadAuditorId: me,
+    auditeeId: jefe && jefe !== me ? jefe : null,
+  });
+  const nc = await cal.call('POST', '/nonconformities', {
+    source: 'CONTROL_CALIDAD',
+    title: 'Registro de temperatura de cámara húmeda incompleto (demo)',
+    description: 'Registro de ejemplo con datos ficticios: faltan lecturas de dos días.',
+    area: 'Laboratorio',
+    detectedAt: iso(-2),
+    containment: 'Ejemplo: se revisaron las probetas almacenadas en esos días.',
+  });
+  if (jefe)
+    await cal.call('POST', `/nonconformities/${nc.id}/actions`, {
+      description: 'Ejemplo: instalar registrador automático de temperatura.',
+      responsibleId: jefe,
+      dueDate: iso(20),
+    });
   return true;
 }
 
