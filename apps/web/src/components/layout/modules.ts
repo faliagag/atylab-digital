@@ -25,6 +25,7 @@ export const IMPLEMENTED_MODULES = new Set<ModuleKey>([
   'acciones_correctivas',
   'riesgos',
   'finanzas',
+  'reportes',
   'usuarios',
   'bitacora',
   'configuracion',
