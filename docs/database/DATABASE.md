@@ -70,6 +70,14 @@ reports *─* test_results (aprobados) ─1 document_versions ─* signature_eve
 - Triggers: `sample_events` inmutable; `samples` y `test_runs` sin DELETE; versión de método publicada congelada; ensayo aprobado y sus resultados no modificables. CHECK de cantidad de muestra positiva y número de versión.
 - Una corrección se enlaza con `test_runs.supersedes_id` (único): un ensayo aprobado tiene a lo sumo una corrección.
 
+## Fase 4 implementada
+
+- Tablas: `equipment`, `equipment_calibrations`, `equipment_verifications`, `equipment_maintenances`, `test_run_equipment`, `personnel_authorizations`, `personnel_trainings`. Fechas de calibración y vencimiento como `DATE` (día calendario de Chile).
+- La aptitud del equipo no se almacena: se calcula desde el estado y la última calibración/verificación aprobada.
+- Triggers: `equipment` sin DELETE; calibración modificable sólo en estado `REGISTRADA` y aprobada por una persona distinta de quien la registró; verificaciones, mantenimientos y formación inmutables; autorización revocada definitiva y datos de otorgamiento inalterables; `test_run_equipment` congelado cuando el ensayo está `APROBADO`.
+- CHECK: intervalos positivos, vencimiento posterior a la calibración, vigencia posterior a la autorización, quien otorga distinto de quien recibe, horas de formación positivas. Índice único parcial: una autorización no revocada por persona y método.
+- `test_run_equipment` guarda la calibración vigente y los vencimientos al registrar el ensayo, como evidencia para el informe.
+
 ## Migraciones y semillas
 
 - Crear migración (desarrollo): `pnpm db:migrate` (usa `DATABASE_MIGRATION_URL`).

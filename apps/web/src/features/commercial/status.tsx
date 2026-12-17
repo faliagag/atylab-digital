@@ -40,6 +40,17 @@ const MAP: Record<string, [string, Tone]> = {
   PLANIFICADA: ['Planificada', 'neutral'],
   ACTIVA: ['Activa', 'success'],
   SUSPENDIDA: ['Suspendida', 'warning'],
+  // Equipos y competencias
+  OPERATIVO: ['Operativo', 'success'],
+  FUERA_DE_SERVICIO: ['Fuera de servicio', 'danger'],
+  DADO_DE_BAJA: ['Dado de baja', 'neutral'],
+  REGISTRADA: ['Por aprobar', 'warning'],
+  CONFORME: ['Conforme', 'success'],
+  NO_CONFORME: ['No conforme', 'danger'],
+  REVOCADA: ['Revocada', 'neutral'],
+  VENCIDA: ['Vencida', 'danger'],
+  PREVENTIVA: ['Preventiva', 'info'],
+  CORRECTIVA: ['Correctiva', 'warning'],
 };
 
 export const STATUS_LABEL = (s: string) => MAP[s]?.[0] ?? s;

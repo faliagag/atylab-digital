@@ -24,6 +24,8 @@ import { QuotationsModule } from './modules/quotations/quotations.module';
 import { WorkOrdersModule } from './modules/work-orders/work-orders.module';
 import { FinanceModule } from './modules/finance/finance.module';
 import { LaboratoryModule } from './modules/laboratory/laboratory.module';
+import { EquipmentModule } from './modules/equipment/equipment.module';
+import { PersonnelModule } from './modules/personnel/personnel.module';
 
 @Module({
   imports: [
@@ -48,6 +50,8 @@ import { LaboratoryModule } from './modules/laboratory/laboratory.module';
     WorkOrdersModule,
     FinanceModule,
     LaboratoryModule,
+    EquipmentModule,
+    PersonnelModule,
   ],
   providers: [
     // Orden de evaluación: límite de tasa → CSRF → autenticación → autorización RBAC.

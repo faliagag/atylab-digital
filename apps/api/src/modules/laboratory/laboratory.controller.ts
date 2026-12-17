@@ -120,9 +120,19 @@ export class TestRunsController {
 
   @Get('assignees')
   @RequirePermission('ensayos:editar')
-  @ApiOperation({ summary: 'Usuarios internos activos que pueden registrar resultados' })
-  assignees() {
-    return this.svc.assignees();
+  @ApiOperation({
+    summary:
+      'Usuarios internos activos que pueden registrar resultados (y si están autorizados para el método)',
+  })
+  assignees(@Query('methodId', new ParseUUIDPipe({ optional: true })) methodId?: string) {
+    return this.svc.assignees(methodId);
+  }
+
+  @Get('equipment-options')
+  @RequirePermission('ensayos:ver')
+  @ApiOperation({ summary: 'Equipos operativos con su aptitud, para seleccionar en un ensayo' })
+  equipmentOptions() {
+    return this.svc.equipmentOptions();
   }
 
   @Get(':id')

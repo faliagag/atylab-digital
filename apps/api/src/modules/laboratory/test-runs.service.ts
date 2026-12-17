@@ -9,6 +9,9 @@ import { auditBase, type ActionContext } from '../../common/http/action-context'
 import { nextFolio } from '../../common/sequences';
 import { AuditService } from '../audit/audit.service';
 import { NONE, runScope } from './scope';
+import { FITNESS_INCLUDE, fitnessOf } from '../equipment/equipment.service';
+import { chileToday } from '../equipment/fitness';
+import { activeAuthorizationWhere, assertAuthorized } from '../personnel/personnel.service';
 import type { AssignDto, ReviewDto, RunDataDto, RunQueryDto, RunReasonDto } from './test-runs.dto';
 
 type RunStatus = 'PENDIENTE' | 'EN_PROCESO' | 'REGISTRADO' | 'APROBADO' | 'RECHAZADO' | 'ANULADO';
@@ -39,6 +42,14 @@ const DETAIL = {
   results: { orderBy: { key: 'asc' } },
   supersedes: { select: { id: true, code: true } },
   supersededBy: { select: { id: true, code: true } },
+  equipmentUsed: {
+    select: {
+      calibrationDueAt: true,
+      verificationDueAt: true,
+      equipment: { select: { id: true, code: true, name: true, category: true } },
+      calibration: { select: { id: true, certificateNumber: true } },
+    },
+  },
 } satisfies Prisma.TestRunInclude;
 
 @Injectable()
@@ -183,7 +194,7 @@ export class TestRunsService {
   }
 
   /** Usuarios internos activos con permiso para registrar resultados (candidatos a asignación). */
-  async assignees() {
+  async assignees(methodId?: string) {
     const users = await this.prisma.user.findMany({
       where: {
         status: 'ACTIVO',
@@ -204,11 +215,79 @@ export class TestRunsService {
       },
       orderBy: { fullName: 'asc' },
     });
+    const authorized = new Set<string>();
+    if (methodId) {
+      const today = chileToday();
+      const rows = await this.prisma.personnelAuthorization.findMany({
+        where: {
+          ...activeAuthorizationWhere('', methodId, today),
+          userId: { in: users.map((u) => u.id) },
+        },
+        select: { userId: true },
+      });
+      rows.forEach((r) => authorized.add(r.userId));
+    }
     return users.map((u) => ({
       id: u.id,
       fullName: u.fullName,
       branches: u.branches.map((b) => b.branch.name),
+      ...(methodId ? { authorized: authorized.has(u.id) } : {}),
     }));
+  }
+
+  /** Equipos en uso (no dados de baja) con su aptitud calculada a hoy. */
+  async equipmentOptions() {
+    const today = chileToday();
+    const list = await this.prisma.equipment.findMany({
+      where: { status: { not: 'DADO_DE_BAJA' } },
+      include: FITNESS_INCLUDE,
+      orderBy: [{ category: 'asc' }, { code: 'asc' }],
+    });
+    return list.map((e) => ({
+      id: e.id,
+      code: e.code,
+      name: e.name,
+      category: e.category,
+      fitness: fitnessOf(e, today),
+    }));
+  }
+
+  /**
+   * Reemplaza los equipos del ensayo. Al registrar para revisión cada equipo debe estar apto;
+   * se guarda la calibración vigente y los vencimientos como evidencia para el informe.
+   */
+  private async setEquipment(tx: Tx, runId: string, ids: string[] | undefined, strict: boolean) {
+    if (ids === undefined) {
+      if (!strict) return;
+      ids = (await tx.testRunEquipment.findMany({ where: { testRunId: runId } })).map(
+        (x) => x.equipmentId,
+      );
+    }
+    const unique = [...new Set(ids)];
+    const list = await tx.equipment.findMany({
+      where: { id: { in: unique } },
+      include: FITNESS_INCLUDE,
+    });
+    if (list.length !== unique.length)
+      throw new BusinessError('EQUIPO_INVALIDO', 'Uno o más equipos no existen');
+    const today = chileToday();
+    const rows = list.map((e) => {
+      const f = fitnessOf(e, today);
+      if (strict && !f.apto)
+        throw new BusinessError(
+          'EQUIPO_NO_APTO',
+          `El equipo ${e.code} no está apto: ${f.motivos.join('; ')}`,
+        );
+      return {
+        testRunId: runId,
+        equipmentId: e.id,
+        calibrationId: f.calibrationId,
+        calibrationDueAt: f.calibrationDueAt,
+        verificationDueAt: f.verificationDueAt,
+      };
+    });
+    await tx.testRunEquipment.deleteMany({ where: { testRunId: runId } });
+    if (rows.length) await tx.testRunEquipment.createMany({ data: rows });
   }
 
   async assign(id: string, dto: AssignDto, ctx: ActionContext) {
@@ -239,6 +318,7 @@ export class TestRunsService {
             'SIN_PERMISO_REGISTRO',
             'El usuario no tiene permiso para registrar resultados',
           );
+        await assertAuthorized(tx, u.id, r.methodVersion.methodId, 'La persona asignada');
       }
       await tx.testRun.update({
         where: { id },
@@ -306,6 +386,8 @@ export class TestRunsService {
         }
       }
       await tx.testResult.deleteMany({ where: { testRunId: id } });
+      if (dto.submit) await assertAuthorized(tx, ctx.actor.id, r.methodVersion.methodId, 'Usted');
+      await this.setEquipment(tx, id, dto.equipmentIds, !!dto.submit);
       if (dto.submit) {
         let calc;
         try {
@@ -478,6 +560,11 @@ export class TestRunsService {
           createdById: ctx.actor.id,
         },
       });
+      const eq = await tx.testRunEquipment.findMany({ where: { testRunId: r.id } });
+      if (eq.length)
+        await tx.testRunEquipment.createMany({
+          data: eq.map((x) => ({ ...x, testRunId: created.id })),
+        });
       if (r.sample.status === 'ENSAYADA')
         await tx.sample.update({
           where: { id: r.sampleId },
