@@ -85,6 +85,13 @@ reports *─* test_results (aprobados) ─1 document_versions ─* signature_eve
 - `test_reports`: código + revisión únicos; `supersedes_id` único enlaza una revisión con el informe que reemplaza. Trigger: emitido inmutable (sólo pasa a REEMPLAZADO o ANULADO), anulado/reemplazado final, quien emite distinto de quien preparó. CHECK: emitido exige archivo, huella y fecha. `test_report_runs` sólo cambia en borrador.
 - `document_versions`: número único por documento, índice único parcial de una versión VIGENTE por documento, aprobador distinto del autor (CHECK), archivo y número inalterables, transiciones permitidas BORRADOR → VIGENTE/RECHAZADA y VIGENTE → OBSOLETA (trigger).
 
+## Fase 6 implementada
+
+- Tablas: `signature_trust_anchors`, `signer_certificates`, `report_signatures`. Sólo certificados públicos; nunca claves privadas.
+- `signature_trust_anchors`: huella única; el certificado no cambia (trigger) y no se elimina; sólo se renombra o desactiva.
+- `signer_certificates`: huella única; quien aprueba es distinto del titular (CHECK); certificado y titular inalterables; transiciones PENDIENTE → APROBADO/RECHAZADO y APROBADO → REVOCADO (trigger); no se elimina.
+- `report_signatures`: secuencia única por informe; sólo se crea sobre un informe EMITIDO (trigger); archivo, huellas y firmante inalterables; sólo una validación NO_CONCLUYENTE puede actualizar su resultado; no se elimina. `checks` guarda el informe completo de validación.
+
 ## Migraciones y semillas
 
 - Crear migración (desarrollo): `pnpm db:migrate` (usa `DATABASE_MIGRATION_URL`).

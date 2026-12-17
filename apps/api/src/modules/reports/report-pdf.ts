@@ -8,6 +8,10 @@ export interface ReportPdfData {
   title: string;
   observations: string | null;
   verificationCode: string;
+  /** URL del portal público de verificación de este informe (null en borradores). */
+  verificationUrl: string | null;
+  /** Código QR (PNG) con la URL de verificación. */
+  qrPng: Buffer | null;
   issuedAt: Date | null;
   issuedBy: string | null;
   preparedBy: string | null;
@@ -283,12 +287,36 @@ export function renderReportPdf(data: ReportPdfData): Promise<Buffer> {
     ['Emitido por', data.issuedBy ? `${data.issuedBy} · ${formatDateTime(data.issuedAt)}` : null],
   ]);
   doc.moveDown(0.4);
+  if (data.verificationUrl) {
+    if (doc.y > doc.page.height - 170) doc.addPage();
+    const top = doc.y;
+    const qr = 78;
+    if (data.qrPng) doc.image(data.qrPng, 50, top, { width: qr, height: qr });
+    const x = data.qrPng ? 50 + qr + 12 : 50;
+    doc
+      .font('Helvetica-Bold')
+      .fontSize(8.5)
+      .fillColor('#000')
+      .text('Verificación', x, top + 4, { width: width - (x - 50) });
+    doc
+      .font('Helvetica')
+      .fontSize(8)
+      .fillColor(MUTED)
+      .text(
+        'Verifique la autenticidad de este informe, su estado vigente y sus firmas electrónicas en:',
+        { width: width - (x - 50) },
+      )
+      .fillColor(PRIMARY)
+      .text(data.verificationUrl, { width: width - (x - 50), link: data.verificationUrl })
+      .fillColor(MUTED)
+      .text(`Código de verificación: ${data.verificationCode}`, { width: width - (x - 50) });
+    doc.y = Math.max(doc.y, top + qr) + 6;
+  }
   doc
     .font('Helvetica-Oblique')
     .fontSize(8)
     .fillColor(MUTED)
-    .text('Documento emitido sin firma electrónica.', 50, doc.y, { width });
-  if (data.statement) doc.text(data.statement, { width });
+    .text(data.statement || '', 50, doc.y, { width });
 
   // Pie de página y marca de borrador en cada página
   const range = doc.bufferedPageRange();

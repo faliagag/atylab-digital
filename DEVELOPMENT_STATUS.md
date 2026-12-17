@@ -1,6 +1,19 @@
 # Estado del desarrollo
 
-Última actualización: 17-12-2026 · Fase actual: **5 completada** → siguiente: **Fase 6 (firma electrónica y portal de verificación)**
+Última actualización: 17-12-2026 · Fase actual: **6 completada** → siguiente: **Fase 7 (calidad ISO/IEC 17025)**
+
+## Fase 6 — Firma electrónica y portal de verificación (implementado)
+
+- Migración `20261219120000_fase6_firma_verificacion`: autoridades de confianza, certificados de firmantes y firmas de informes.
+- **La plataforma no firma ni guarda claves privadas.** El titular descarga el PDF oficial del informe emitido, lo firma fuera de la plataforma con su propio certificado (aplicación o dispositivo de su PSC) y sube el PDF firmado. Se rechaza todo archivo que contenga una clave privada.
+- **Validador de firmas PAdES/CMS** propio (pkijs, sin servicios externos), que distingue: firma presente, integridad criptográfica, sin cambios posteriores a la firma, que el PDF firmado contenga sin alteraciones el informe emitido vigente, cadena de confianza hasta una autoridad registrada, vigencia, revocación por CRL (verificando la firma de la CRL) e identidad del firmante (certificado registrado y aprobado). Resultado: **VÁLIDA** sólo si todo es conforme; **INVÁLIDA** si algo falla (no se registra, queda en la bitácora); **NO CONCLUYENTE** si algo no se pudo verificar (p. ej. CRL no disponible): se guarda, no pasa a ser oficial y se puede revalidar.
+- **Autoridades de confianza**: el administrador de firma registra los certificados públicos raíz o intermedios de los PSC (sólo certificados de CA). Sin autoridades registradas ninguna firma se declara válida.
+- **Certificados de firmantes**: cada firmante registra su certificado público; lo aprueba otra persona y sólo si emana de una autoridad registrada. Rechazo y revocación con motivo.
+- **Varias firmas por informe**, en secuencia: cada una se aplica sobre el último PDF con firma válida, que pasa a ser el documento oficial. Una firma validada no se modifica ni elimina (base de datos).
+- **Portal público `/verificar`** (sin sesión, con límite de consultas): estado del informe (vigente, reemplazado, anulado), emisión, firmas y huella del PDF oficial. La comparación de una copia se hace calculando su SHA-256 en el navegador (el archivo no se envía). Mostrar el cliente y permitir descargar el PDF se configuran en **Configuración → Organización e informes** (desactivados por defecto).
+- **QR y URL de verificación** en los informes emitidos desde esta versión (`PUBLIC_BASE_URL`, por defecto el primer `WEB_ORIGINS`). Los informes ya emitidos no cambian.
+- **Web**: Firma electrónica (informes, mis certificados y aprobación, autoridades), panel de firmas en el detalle del informe (descargar para firmar, subir firmado, resultado de cada verificación, revalidar).
+- **No hay ningún PSC integrado ni certificados reales cargados.** No se usó ninguna firma simulada en la demo. Pendiente con ATYLAB: elegir el PSC acreditado, cargar sus certificados de CA desde la fuente oficial y validar el flujo con un certificado real de prueba. Pendiente técnico: consulta OCSP y sellado de tiempo (TSA) cuando el PSC los entregue; firma remota integrada si el PSC ofrece API.
 
 ## Fase 5 — Informes de ensayo y gestión documental (implementado)
 
@@ -64,19 +77,23 @@
 
 ## Pruebas ejecutadas (17-12-2026)
 
-| Suite                                                                                                                                                                                                                                   | Resultado |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| `@atylab/permissions` (catálogo, roles base, evaluación)                                                                                                                                                                                | 9/9 ✅    |
-| `@atylab/validation` incluye formato decimal chileno                                                                                                                                                                                    | 13/13 ✅  |
-| `@atylab/calculations` (fórmulas, precedencia, decimales exactos, redondeo, rechazo de código arbitrario)                                                                                                                               | 7/7 ✅    |
-| API unitarias (TOTP, AES-GCM, cadena de hash, totales CLP/IVA, máquina de estados OT, antigüedad CxC, mensajes de validación, aptitud de equipos)                                                                                       | 27/27 ✅  |
-| API integración con PostgreSQL (auth, bloqueo, MFA, refresh, CSRF, RBAC, anti-escalamiento, aislamiento cliente, concurrencia, bitácora inmutable, detección de manipulación)                                                           | 21/21 ✅  |
-| API integración Fase 2 (folios, totales, autorizaciones, versiones, conversión, transiciones, cierre con excepción, alcance por sucursal, cobros, pagos, CxC, bitácora)                                                                 | 18/18 ✅  |
-| API integración Fase 3 (tipos de muestra, validación de métodos, publicación por otra persona, custodia inmutable, alcance por sucursal, registro, revisión independiente, inmutabilidad del aprobado, corrección, resultados vigentes) | 15/15 ✅  |
-| API integración Fase 4 (inventario, aptitud, calibración aprobada por otra persona, no conformidad → fuera de servicio, verificaciones, mantenimiento, autorizaciones, bloqueo en ensayos, congelamiento, bitácora)                     | 13/13 ✅  |
-| Web E2E Playwright en Chrome (Fase 1, flujo comercial y flujo de laboratorio con 4 usuarios: redacta, publica, ejecuta, aprueba)                                                                                                        | 5/5 ✅    |
-| Web E2E Fase 4 (encargado registra equipo y calibración, jefe aprueba, laboratorista usa el equipo en un ensayo) sobre base demo nueva                                                                                                  | 1/1 ✅    |
-| Respaldo cifrado + restauración en base nueva (triggers incluidos)                                                                                                                                                                      | ✅ manual |
+| Suite                                                                                                                                                                                                                                                                  | Resultado |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| `@atylab/permissions` (catálogo, roles base, evaluación)                                                                                                                                                                                                               | 9/9 ✅    |
+| `@atylab/validation` incluye formato decimal chileno                                                                                                                                                                                                                   | 13/13 ✅  |
+| `@atylab/calculations` (fórmulas, precedencia, decimales exactos, redondeo, rechazo de código arbitrario)                                                                                                                                                              | 7/7 ✅    |
+| API unitarias (TOTP, AES-GCM, cadena de hash, totales CLP/IVA, máquina de estados OT, antigüedad CxC, mensajes de validación, aptitud de equipos)                                                                                                                      | 27/27 ✅  |
+| API integración con PostgreSQL (auth, bloqueo, MFA, refresh, CSRF, RBAC, anti-escalamiento, aislamiento cliente, concurrencia, bitácora inmutable, detección de manipulación)                                                                                          | 21/21 ✅  |
+| API integración Fase 2 (folios, totales, autorizaciones, versiones, conversión, transiciones, cierre con excepción, alcance por sucursal, cobros, pagos, CxC, bitácora)                                                                                                | 18/18 ✅  |
+| API integración Fase 3 (tipos de muestra, validación de métodos, publicación por otra persona, custodia inmutable, alcance por sucursal, registro, revisión independiente, inmutabilidad del aprobado, corrección, resultados vigentes)                                | 15/15 ✅  |
+| API integración Fase 4 (inventario, aptitud, calibración aprobada por otra persona, no conformidad → fuera de servicio, verificaciones, mantenimiento, autorizaciones, bloqueo en ensayos, congelamiento, bitácora)                                                    | 13/13 ✅  |
+| API integración Fase 5 (almacenamiento con huella, informes: emisión por otra persona, PDF, revisión, anulación, inmutabilidad; documentos: versiones, aprobación, descargas)                                                                                          | 9/9 ✅    |
+| API integración Fase 6 (autoridades, certificados sin claves privadas, aprobación por otra persona, firma válida, alterada, de otra persona, sobre PDF no vigente, CRL caída → no concluyente → revalidación, protecciones en la base, portal público y configuración) | 11/11 ✅  |
+| API unitarias del validador PAdES (válida, sin firma, alterada, cambios posteriores, otro documento, autoridad ajena, otro firmante, revocado, CRL caída o de otra autoridad, vencido, doble firma)                                                                    | 12/12 ✅  |
+| Web E2E Playwright en Chrome (Fase 1, flujo comercial y flujo de laboratorio con 4 usuarios: redacta, publica, ejecuta, aprueba)                                                                                                                                       | 5/5 ✅    |
+| Web E2E Fase 4 (encargado registra equipo y calibración, jefe aprueba, laboratorista usa el equipo en un ensayo) sobre base demo nueva                                                                                                                                 | 1/1 ✅    |
+| Web E2E Fase 5 (informe y documento) y Fase 6 (pantallas de firma; portal público: estado y comparación local de la copia) sobre base demo nueva                                                                                                                       | 4/4 ✅    |
+| Respaldo cifrado + restauración en base nueva (triggers incluidos)                                                                                                                                                                                                     | ✅ manual |
 
 ## Errores / pendientes conocidos
 

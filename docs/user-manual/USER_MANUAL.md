@@ -85,8 +85,23 @@ Indicadores calculados con datos reales, según sus permisos.
 - **Informes → Nuevo informe**: elija la orden de trabajo, escriba el asunto y marque los ensayos aprobados que incluye. Queda en **borrador**; use **Vista previa** para revisar el PDF (lleva la marca BORRADOR).
 - **Emitir** lo hace una persona con permiso de aprobación distinta de quien lo preparó. Se genera el PDF definitivo con su huella SHA-256 y su código de verificación. Un informe emitido no se modifica.
 - Para corregir un informe emitido use **Nueva revisión** con el motivo: se crea un borrador con los mismos ensayos; al emitirlo, el informe anterior queda **Reemplazado** y el nuevo indica a cuál reemplaza.
-- Los informes se emiten sin firma electrónica; la firma electrónica avanzada se incorpora en una fase posterior con un proveedor acreditado.
+- Cada informe emitido lleva un **código de verificación** y un **código QR** que lleva al portal público de verificación.
 - Los datos del encabezado y la declaración del pie se configuran en **Configuración → Organización e informes**.
+
+## Firma electrónica
+
+- La plataforma **nunca firma por usted ni le pide su clave privada**. Usted firma con su propio certificado de firma electrónica avanzada, en la aplicación o dispositivo de su proveedor.
+- Primera vez: en **Firma electrónica → Certificados** registre su **certificado público** (.cer, .crt o .pem; no el .pfx/.p12). Otra persona lo aprueba; sólo se aprueban certificados de una autoridad registrada en **Autoridades**.
+- Para firmar: abra el informe emitido, use **PDF para firmar**, fírmelo sin modificarlo y súbalo con **Subir PDF firmado**. La plataforma muestra cada verificación (integridad, cadena de confianza, vigencia, revocación, firmante):
+  - **Firma válida**: el PDF firmado pasa a ser el documento oficial. Otra persona puede agregar su firma sobre él.
+  - **Firma inválida**: no se registra; corrija lo indicado (p. ej. firmó otro archivo o con otro certificado).
+  - **Validación no concluyente**: algo no se pudo comprobar (p. ej. la lista de revocación del proveedor no respondió). Use **Revalidar** más tarde.
+
+## Verificación pública
+
+- Cualquier persona entra a **/verificar** (o escanea el QR del informe) e ingresa el código. Ve si el informe está vigente, reemplazado o anulado, quién lo emitió, sus firmas y la huella del PDF oficial.
+- Puede **comparar su copia**: la huella se calcula en su navegador, sin enviar el archivo.
+- En **Configuración → Organización e informes** se decide si el portal muestra el cliente y si permite descargar el PDF (ambos desactivados por defecto).
 
 ## Gestión documental
 

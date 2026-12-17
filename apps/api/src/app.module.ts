@@ -27,6 +27,7 @@ import { LaboratoryModule } from './modules/laboratory/laboratory.module';
 import { EquipmentModule } from './modules/equipment/equipment.module';
 import { PersonnelModule } from './modules/personnel/personnel.module';
 import { ReportsModule } from './modules/reports/reports.module';
+import { SignaturesModule } from './modules/signatures/signatures.module';
 import { DocumentsModule } from './modules/documents/documents.module';
 import { StorageModule } from './common/storage/storage.service';
 
@@ -58,6 +59,7 @@ import { StorageModule } from './common/storage/storage.service';
     StorageModule,
     ReportsModule,
     DocumentsModule,
+    SignaturesModule,
   ],
   providers: [
     // Orden de evaluación: límite de tasa → CSRF → autenticación → autorización RBAC.

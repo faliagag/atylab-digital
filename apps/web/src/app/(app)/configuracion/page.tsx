@@ -385,6 +385,91 @@ function ReportsTab() {
   );
 }
 
+/** Qué muestra el portal público de verificación de informes (/verificar). */
+function VerificationCard() {
+  const { can } = useAuth();
+  const qc = useQueryClient();
+  const { data } = useQuery({
+    queryKey: ['settings'],
+    queryFn: () =>
+      api<{ key: string; value: Record<string, unknown>; version: number }[]>('/settings'),
+  });
+  const cur = data?.find((s) => s.key === 'verificacion');
+  const [v, setV] = React.useState({ mostrarCliente: false, permitirDescarga: false });
+  React.useEffect(
+    () =>
+      setV({
+        mostrarCliente: cur?.value.mostrarCliente === true,
+        permitirDescarga: cur?.value.permitirDescarga === true,
+      }),
+    [cur],
+  );
+  const [busy, setBusy] = React.useState(false);
+  const editable = can('configuracion:editar', 'global');
+  async function save() {
+    setBusy(true);
+    try {
+      await api('/settings/verificacion', {
+        method: 'PUT',
+        body: { value: v, version: cur?.version ?? 1 },
+      });
+      toast.success('Verificación pública actualizada');
+      await qc.invalidateQueries({ queryKey: ['settings'] });
+    } catch (e) {
+      toastError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const opts: [keyof typeof v, string, string][] = [
+    [
+      'mostrarCliente',
+      'Mostrar el nombre del cliente',
+      'Quien tenga el código ve a qué cliente pertenece el informe.',
+    ],
+    [
+      'permitirDescarga',
+      'Permitir descargar el PDF oficial',
+      'Quien tenga el código puede descargar el informe vigente (con sus firmas).',
+    ],
+  ];
+  return (
+    <Card className="mt-4">
+      <CardHeader>
+        <CardTitle>Verificación pública de informes</CardTitle>
+        <CardDescription>
+          En /verificar cualquier persona con el código impreso en el informe comprueba su estado,
+          su huella y sus firmas. Por defecto no se muestra el cliente ni se permite descargar.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {opts.map(([key, label, hint]) => (
+          <label key={key} className="flex items-start gap-3 text-sm">
+            <Checkbox
+              className="mt-0.5"
+              disabled={!editable}
+              checked={v[key]}
+              onCheckedChange={(c) => setV({ ...v, [key]: c === true })}
+              aria-label={label}
+            />
+            <span>
+              <span className="font-medium">{label}</span>
+              <span className="block text-muted">{hint}</span>
+            </span>
+          </label>
+        ))}
+        {editable && (
+          <div className="flex justify-end">
+            <Button onClick={save} loading={busy}>
+              Guardar
+            </Button>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function SettingsPage() {
   return (
     <RequirePermission code="configuracion:ver">
@@ -403,6 +488,7 @@ export default function SettingsPage() {
         </TabsContent>
         <TabsContent value="informes">
           <ReportsTab />
+          <VerificationCard />
         </TabsContent>
       </Tabs>
     </RequirePermission>
