@@ -615,6 +615,8 @@ model Quotation {
   requests  ServiceRequest[]
 
   @@index([clientId])
+  @@index([sentAt])
+  @@index([decidedAt])
   @@index([status])
   @@map("quotations")
 }
@@ -804,6 +806,7 @@ model Invoice {
 
   @@index([clientId, status])
   @@index([dueDate])
+  @@index([issueDate])
   @@map("invoices")
 }
 
@@ -942,6 +945,7 @@ model Sample {
   testRuns      TestRun[]
 
   @@index([workOrderId])
+  @@index([receivedAt])
   @@index([clientId])
   @@index([status])
   @@map("samples")
@@ -1079,6 +1083,7 @@ model TestRun {
   reportRuns TestReportRun[]
 
   @@index([sampleId])
+  @@index([reviewedAt])
   @@index([status])
   @@index([assignedToId, status])
   @@map("test_runs")
@@ -1386,6 +1391,7 @@ model TestReport {
 
   @@unique([code, revision])
   @@index([workOrderId])
+  @@index([issuedAt])
   @@index([status])
   @@map("test_reports")
 }

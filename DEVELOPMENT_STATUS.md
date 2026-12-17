@@ -1,6 +1,15 @@
 # Estado del desarrollo
 
-Última actualización: 17-12-2026 · Fase actual: **9 completada** → siguiente: **Fase 10 (endurecimiento y puesta en producción)**
+Última actualización: 17-12-2026 · Fase actual: **10 completada** (desarrollo de las 10 fases terminado) → siguiente: **puesta en producción**, sujeta a los insumos de ATYLAB y a `docs/installation/GO_LIVE.md`
+
+## Fase 10 — Endurecimiento y preparación para producción (implementado)
+
+- **Dependencias**: vulnerabilidad alta de `effect` (ReDoS, transitiva de Prisma) corregida con un `override`; `pnpm audit --prod` sin hallazgos. La auditoría del CI pasa a ser **bloqueante**. Dependabot configurado para npm, GitHub Actions y Docker.
+- **Configuración**: en producción la API rechaza secretos de ejemplo o de baja entropía, claves MFA triviales, credenciales de Redis por defecto y orígenes web sin https (además de lo ya validado en la Fase 1).
+- **Rendimiento**: índices para las consultas mensuales de Reportes (recepción de muestras, revisión de ensayos, emisión de informes, fecha de factura, envío y decisión de cotizaciones). Migración `20261222120000_fase10_indices`.
+- **Monitoreo**: `infrastructure/monitoring/check.sh` revisa salud de la API, disco, antigüedad del último respaldo y vencimiento TLS; alerta opcional por webhook.
+- **Salida a producción**: lista de verificación `docs/installation/GO_LIVE.md` (servidor, secretos, datos separados de la demo, usuarios y MFA, simulacro de restauración, monitoreo, firma, Ley 21.719, CI).
+- Lo que **no** se puede cerrar sin ATYLAB: VPS y dominio definitivos, almacenamiento externo de respaldos, PSC acreditado para la firma, SMTP, datos maestros y la validación de cálculos con sus casos de referencia.
 
 ## Fase 9 — Reportes e indicadores (implementado)
 
@@ -111,7 +120,7 @@
 - Infraestructura: Dockerfiles, docker-compose (prod y dev), Nginx con TLS y límites, respaldo cifrado, restauración y prueba de restauración.
 - Documentación: README, arquitectura, base de datos, API, seguridad, firmas (diseño), ISO 17025, despliegue, respaldos, recuperación, manuales.
 
-## Pruebas ejecutadas (17-12-2026, suite completa de la API: 112/112 integración, 41/41 unitarias)
+## Pruebas ejecutadas (17-12-2026, suite completa de la API: 112/112 integración, 48/48 unitarias)
 
 | Suite                                                                                                                                                                                                                                                                                                                                   | Resultado    |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
@@ -135,6 +144,7 @@
 | Web E2E Fase 7 (queja → no conformidad con tratamiento; riesgos, acciones y auditoría con hallazgo → no conformidad) sobre base demo nueva                                                                                                                                                                                              | 2/2 ✅       |
 | Web E2E Fase 8 (cliente: resumen, PDF, avance de la orden, acepta cotización, ingresa solicitud; laboratorio: bandeja de solicitudes) sobre base demo nueva                                                                                                                                                                             | 2/2 ✅       |
 | Web E2E Fase 9 (gerencia: cuatro tableros, tabla de datos, exportación CSV) sobre base demo nueva                                                                                                                                                                                                                                       | 1/1 ✅       |
+| API unitarias Fase 10 (validación de configuración de producción: secretos de ejemplo y de baja entropía, clave MFA trivial, Redis por defecto, orígenes sin https, cookies inseguras)                                                                                                                                                  | 7/7 ✅       |
 | Respaldo cifrado + restauración en base nueva (triggers incluidos)                                                                                                                                                                                                                                                                      | ✅ manual    |
 
 ## Errores / pendientes conocidos

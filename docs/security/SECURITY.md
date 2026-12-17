@@ -28,9 +28,17 @@
 - **Administrador de infraestructura:** acceso al VPS, `atylab_owner` y respaldos. Sus cambios directos en la BD quedan delatados por la verificación de la cadena de la bitácora.
 - **`atylab_app`:** rol de BD de la aplicación, sin DDL y sin UPDATE/DELETE/TRUNCATE sobre evidencias.
 
+## Endurecimiento para producción (Fase 10)
+
+- **Auditoría de dependencias bloqueante en CI**: `pnpm audit --prod --audit-level high` detiene el pipeline. La vulnerabilidad de `effect` (GHSA-7589-6fvf-x4pw, ReDoS, transitiva de Prisma) se corrige con un `override` en `pnpm-workspace.yaml`, a retirar cuando Prisma actualice la dependencia.
+- **Dependabot** semanal para npm y mensual para GitHub Actions y las imágenes Docker (`.github/dependabot.yml`).
+- **Validación de configuración en producción** (`apps/api/src/config/env.ts`): la API no arranca con `JWT_ACCESS_SECRET` corto, de ejemplo o de baja entropía, con `MFA_ENCRYPTION_KEY` trivial, con credenciales de BD o Redis por defecto, con cookies no seguras ni con orígenes web sin https.
+- Cabeceras de seguridad con Helmet, sin `x-powered-by`, límite de 1 MB en JSON, CORS restringido a `WEB_ORIGINS`, Swagger apagado en producción y cierre ordenado (`enableShutdownHooks`).
+- **Monitoreo** con `infrastructure/monitoring/check.sh` (salud, disco, respaldo reciente, vencimiento TLS) y alerta opcional por webhook.
+- Lista de verificación de salida a producción: `docs/installation/GO_LIVE.md`.
+
 ## Pendientes por fase
 
 - Escaneo antivirus de archivos subidos (ClamAV) y validación de tipo real (Fase 5).
 - Recuperación de acceso autónoma por correo (requiere SMTP; Fase 5 con notificaciones). Hoy el restablecimiento lo hace un administrador.
-- `pnpm audit` / Dependabot en CI y revisión de dependencias (Fase 10, se recomienda activar Dependabot desde ya en GitHub).
 - Evaluación de cumplimiento de la Ley 21.719 de protección de datos personales antes de la puesta en producción (asesoría legal).

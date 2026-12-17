@@ -52,6 +52,8 @@ Nunca desplegar a producción sin autorización explícita y sin respaldo previo
 
 - Logs: `docker compose logs -f api` (rotación json-file 5×20 MB por servicio). El `x-correlation-id` cruza Nginx, API y bitácora.
 - Salud: `GET /api/v1/health`.
+- Monitoreo: `infrastructure/monitoring/check.sh` en el cron del host cada 5 minutos (salud de la API, disco, respaldo de menos de 26 h y vencimiento del certificado). Variables: `HEALTH_URL`, `BACKUP_DIR`, `TLS_HOST` y, opcional, `ALERT_WEBHOOK_URL`.
+- Antes del primer ingreso de usuarios reales, completar `GO_LIVE.md`.
 - Límites de recursos y reinicio automático definidos en `docker-compose.yml`.
 
 ## Nota de validación
