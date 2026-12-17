@@ -18,6 +18,8 @@ export interface AppEnv {
   maxFailedLogins: number;
   lockoutMinutes: number;
   trustProxy: boolean;
+  /** URL pública del sitio (portal de verificación y QR de los informes). */
+  publicBaseUrl: string;
 }
 
 function required(name: string): string {
@@ -41,6 +43,10 @@ export function loadEnv(): AppEnv {
       throw new Error('Credenciales de base de datos por defecto detectadas en producción');
   }
 
+  const webOrigins = (process.env.WEB_ORIGINS ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
   return {
     nodeEnv,
     port: Number(process.env.PORT ?? 4000),
@@ -50,15 +56,13 @@ export function loadEnv(): AppEnv {
     accessTokenTtlSeconds: Number(process.env.ACCESS_TOKEN_TTL_SECONDS ?? 900),
     refreshTokenTtlDays: Number(process.env.REFRESH_TOKEN_TTL_DAYS ?? 7),
     mfaEncryptionKey: mfaKey,
-    webOrigins: (process.env.WEB_ORIGINS ?? '')
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean),
+    webOrigins,
     cookieSecure,
     cookieDomain: process.env.COOKIE_DOMAIN || undefined,
     maxFailedLogins: Number(process.env.MAX_FAILED_LOGINS ?? 5),
     lockoutMinutes: Number(process.env.LOCKOUT_MINUTES ?? 15),
     trustProxy: process.env.TRUST_PROXY === 'true',
+    publicBaseUrl: (process.env.PUBLIC_BASE_URL || webOrigins[0] || '').replace(/\/+$/, ''),
   };
 }
 

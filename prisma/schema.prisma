@@ -164,6 +164,11 @@ model User {
   docVersionsCreated  DocumentVersion[]    @relation("DocVersionCreatedBy")
   docVersionsApproved DocumentVersion[]    @relation("DocVersionApprovedBy")
 
+  signerCertificates  SignerCertificate[]    @relation("SignerCertificateUser")
+  signerCertsReviewed SignerCertificate[]    @relation("SignerCertificateReviewedBy")
+  trustAnchorsCreated SignatureTrustAnchor[] @relation("TrustAnchorCreatedBy")
+  reportSignatures    ReportSignature[]      @relation("ReportSignatureSigner")
+
   @@index([organizationId])
   @@index([status])
   @@map("users")
@@ -1306,6 +1311,7 @@ model StoredFile {
   createdBy        User?             @relation("StoredFileCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   reports          TestReport[]
   documentVersions DocumentVersion[]
+  reportSignatures ReportSignature[]
 
   @@map("stored_files")
 }
@@ -1342,14 +1348,15 @@ model TestReport {
   createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  workOrder    WorkOrder       @relation(fields: [workOrderId], references: [id], onDelete: Restrict)
-  preparedBy   User?           @relation("ReportPreparedBy", fields: [preparedById], references: [id], onDelete: SetNull)
-  issuedBy     User?           @relation("ReportIssuedBy", fields: [issuedById], references: [id], onDelete: SetNull)
-  cancelledBy  User?           @relation("ReportCancelledBy", fields: [cancelledById], references: [id], onDelete: SetNull)
-  file         StoredFile?     @relation(fields: [fileId], references: [id], onDelete: Restrict)
-  supersedes   TestReport?     @relation("ReportSupersedes", fields: [supersedesId], references: [id], onDelete: Restrict)
-  supersededBy TestReport?     @relation("ReportSupersedes")
+  workOrder    WorkOrder         @relation(fields: [workOrderId], references: [id], onDelete: Restrict)
+  preparedBy   User?             @relation("ReportPreparedBy", fields: [preparedById], references: [id], onDelete: SetNull)
+  issuedBy     User?             @relation("ReportIssuedBy", fields: [issuedById], references: [id], onDelete: SetNull)
+  cancelledBy  User?             @relation("ReportCancelledBy", fields: [cancelledById], references: [id], onDelete: SetNull)
+  file         StoredFile?       @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  supersedes   TestReport?       @relation("ReportSupersedes", fields: [supersedesId], references: [id], onDelete: Restrict)
+  supersededBy TestReport?       @relation("ReportSupersedes")
   runs         TestReportRun[]
+  signatures   ReportSignature[]
 
   @@unique([code, revision])
   @@index([workOrderId])
@@ -1431,4 +1438,92 @@ model DocumentVersion {
 
   @@unique([documentId, number])
   @@map("document_versions")
+}
+
+enum SignerCertificateStatus {
+  PENDIENTE
+  APROBADO
+  RECHAZADO
+  REVOCADO
+}
+
+enum SignatureResult {
+  VALIDA
+  INVALIDA
+  NO_CONCLUYENTE
+}
+
+/// Autoridad de confianza (certificado raíz o intermedio público del PSC). Nunca claves privadas.
+model SignatureTrustAnchor {
+  id             String   @id @default(uuid()) @db.Uuid
+  name           String   @db.VarChar(160)
+  certificatePem String   @map("certificate_pem")
+  fingerprint    String   @unique @db.Char(64)
+  subject        String   @db.VarChar(1000)
+  validFrom      DateTime @map("valid_from") @db.Timestamptz(6)
+  validTo        DateTime @map("valid_to") @db.Timestamptz(6)
+  active         Boolean  @default(true)
+  version        Int      @default(1)
+  createdById    String?  @map("created_by_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  createdBy User? @relation("TrustAnchorCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@map("signature_trust_anchors")
+}
+
+/// Certificado público de firma de una persona; lo aprueba otra persona antes de usarse.
+model SignerCertificate {
+  id             String                  @id @default(uuid()) @db.Uuid
+  userId         String                  @map("user_id") @db.Uuid
+  certificatePem String                  @map("certificate_pem")
+  fingerprint    String                  @unique @db.Char(64)
+  subject        String                  @db.VarChar(1000)
+  issuer         String                  @db.VarChar(1000)
+  serialNumber   String                  @map("serial_number") @db.VarChar(100)
+  validFrom      DateTime                @map("valid_from") @db.Timestamptz(6)
+  validTo        DateTime                @map("valid_to") @db.Timestamptz(6)
+  status         SignerCertificateStatus @default(PENDIENTE)
+  reviewedById   String?                 @map("reviewed_by_id") @db.Uuid
+  reviewedAt     DateTime?               @map("reviewed_at") @db.Timestamptz(6)
+  reason         String?                 @db.VarChar(1000)
+  version        Int                     @default(1)
+  createdAt      DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime                @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user       User              @relation("SignerCertificateUser", fields: [userId], references: [id], onDelete: Restrict)
+  reviewedBy User?             @relation("SignerCertificateReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  signatures ReportSignature[]
+
+  @@index([userId])
+  @@index([status])
+  @@map("signer_certificates")
+}
+
+/// Firma de un informe emitido: PDF firmado por el titular y el resultado de su validación.
+model ReportSignature {
+  id                  String          @id @default(uuid()) @db.Uuid
+  reportId            String          @map("report_id") @db.Uuid
+  sequence            Int
+  signerId            String          @map("signer_id") @db.Uuid
+  signerCertificateId String?         @map("signer_certificate_id") @db.Uuid
+  fileId              String          @map("file_id") @db.Uuid
+  sha256              String          @db.Char(64)
+  baseSha256          String          @map("base_sha256") @db.Char(64)
+  result              SignatureResult
+  checks              Json
+  certificateSubject  String?         @map("certificate_subject") @db.VarChar(1000)
+  claimedSigningTime  DateTime?       @map("claimed_signing_time") @db.Timestamptz(6)
+  validatedAt         DateTime        @map("validated_at") @db.Timestamptz(6)
+  createdAt           DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  report            TestReport         @relation(fields: [reportId], references: [id], onDelete: Restrict)
+  signer            User               @relation("ReportSignatureSigner", fields: [signerId], references: [id], onDelete: Restrict)
+  signerCertificate SignerCertificate? @relation(fields: [signerCertificateId], references: [id], onDelete: Restrict)
+  file              StoredFile         @relation(fields: [fileId], references: [id], onDelete: Restrict)
+
+  @@unique([reportId, sequence])
+  @@index([signerId])
+  @@map("report_signatures")
 }

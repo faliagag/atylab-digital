@@ -21,6 +21,7 @@ import { StatusPill } from '@/features/commercial/status';
 import { ReasonDialog } from '@/features/users/reason-dialog';
 import { RunPicker } from '@/features/reports/run-picker';
 import type { ReportDetail } from '@/features/reports/types';
+import { SignaturePanel } from '@/features/signatures/signature-panel';
 
 export default function ReportDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -188,14 +189,23 @@ export default function ReportDetailPage() {
                 ['Observaciones', r.observations],
               ]}
             />
-            {r.status === 'EMITIDO' && (
+            {r.status !== 'BORRADOR' && (
               <p className="mt-4 text-xs text-muted">
-                El PDF emitido es inmutable. Se emite sin firma electrónica; la firma electrónica
-                avanzada se incorpora al integrar un proveedor acreditado.
+                El PDF emitido es inmutable. Las firmas electrónicas se agregan sobre él sin
+                alterarlo, y cualquiera puede verificarlo en{' '}
+                <Link
+                  className="underline"
+                  href={`/verificar/${r.verificationCode}`}
+                  target="_blank"
+                >
+                  /verificar
+                </Link>{' '}
+                con su código.
               </p>
             )}
           </CardContent>
         </Card>
+        {r.status !== 'BORRADOR' && <SignaturePanel reportId={r.id} />}
         <Card>
           <CardHeader>
             <CardTitle>Ensayos incluidos ({r.runs.length})</CardTitle>

@@ -45,6 +45,10 @@ export const SETTINGS_SCHEMAS = {
   informes: z.object({
     statement: z.string().max(1000),
   }),
+  verificacion: z.object({
+    mostrarCliente: z.boolean(),
+    permitirDescarga: z.boolean(),
+  }),
 } as const;
 
 /** Claves públicas: necesarias para dibujar la pantalla de inicio de sesión. */

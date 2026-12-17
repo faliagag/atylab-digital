@@ -1,5 +1,7 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
+import * as QRCode from 'qrcode';
+import { APP_ENV, type AppEnv } from '../../config/env';
 import { effectiveScope } from '@atylab/permissions';
 import type { Prisma } from '../../generated/prisma/client';
 import { PrismaService, type Tx } from '../../common/prisma/prisma.service';
@@ -99,7 +101,13 @@ export class ReportsService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly storage: StorageService,
+    @Inject(APP_ENV) private readonly env: AppEnv,
   ) {}
+
+  /** URL pública de verificación del informe (portal /verificar). */
+  verificationUrl(code: string): string | null {
+    return this.env.publicBaseUrl ? `${this.env.publicBaseUrl}/verificar/${code}` : null;
+  }
 
   async list(q: ReportQueryDto, ctx: ActionContext) {
     const where: Prisma.TestReportWhereInput = {
@@ -371,8 +379,17 @@ export class ReportsService {
       });
       bySample.set(t.sampleId, s);
     }
+    const verificationUrl = draft ? null : this.verificationUrl(r.verificationCode);
     return {
       draft,
+      verificationUrl,
+      qrPng: verificationUrl
+        ? await QRCode.toBuffer(verificationUrl, {
+            margin: 1,
+            width: 240,
+            errorCorrectionLevel: 'M',
+          })
+        : null,
       code: r.code,
       revision: r.revision,
       title: r.title,

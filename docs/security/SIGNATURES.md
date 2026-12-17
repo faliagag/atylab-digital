@@ -1,6 +1,13 @@
 # Firma electrónica avanzada (FEA) — diseño y requisitos
 
-Estado: **diseño (Fase 0)**. Implementación en la **Fase 6**. Nada de este módulo está operativo todavía y la plataforma **no** declara firmas válidas.
+Estado: **Fase 6 implementada: validación de PDF firmados por su titular**. No hay ningún PSC integrado ni certificados reales cargados: el flujo debe validarse con el PSC que elija ATYLAB antes de producción.
+
+## Lo implementado (Fase 6)
+
+- Mecanismo: **firma con el certificado y la herramienta del titular** (token, aplicación del PSC o firma remota del PSC fuera de la plataforma). La plataforma entrega el PDF oficial, recibe el PDF firmado y lo valida. No firma, no custodia claves y rechaza archivos con claves privadas.
+- Validador propio (`apps/api/src/modules/signatures/pades-validator.ts`, pkijs): firma PAdES/CMS (`adbe.pkcs7.detached`, `ETSI.CAdES.detached`), integridad sobre el ByteRange, cobertura total del archivo, que el PDF firmado comience exactamente con los bytes del documento oficial vigente, cadena hasta una autoridad registrada, vigencia de toda la cadena, revocación por CRL (firma de la CRL verificada, CRL vencida = no verificado) e identidad del firmante por su certificado registrado y aprobado.
+- Resultados: VÁLIDA (todo conforme), INVÁLIDA, NO CONCLUYENTE (no verificable; nunca se declara válida). La fecha de firma que se muestra es la **declarada** por el firmante (no es un sellado de tiempo).
+- Pendiente: OCSP, sellado de tiempo (TSA) y validación a largo plazo (LTV); integración directa con la API de firma remota del PSC si se contrata.
 
 ## Marco legal (a confirmar con asesoría legal antes de producción)
 
