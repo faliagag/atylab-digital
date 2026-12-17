@@ -6,6 +6,8 @@ La demo publica todo bajo un único dominio:
 | -------------------- | ------------------------------------------------ |
 | `/`                  | Portada pública del laboratorio                  |
 | `/login`, `/inicio`… | Intranet ATYLAB DIGITAL                          |
+| `/portal`            | Portal de clientes (`cliente@demo.atylab.local`) |
+| `/verificar`         | Verificación pública de informes                 |
 | `/api/v1`            | API (mismo origen: cookies first-party y CSRF)   |
 
 Usa su propia base de datos con **datos ficticios**. No es el ambiente productivo de ATYLAB.

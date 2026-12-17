@@ -6,6 +6,7 @@ export const IMPLEMENTED_MODULES = new Set<ModuleKey>([
   'administracion',
   'comercial',
   'clientes',
+  'solicitudes',
   'obras',
   'ordenes_trabajo',
   'laboratorio',

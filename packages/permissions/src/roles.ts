@@ -213,7 +213,7 @@ export const BASE_ROLES: BaseRole[] = [
     grants: [
       ...moduleAll('clientes', 'global', ['anular']),
       ...moduleAll('obras', 'global', ['anular']),
-      ...moduleAll('solicitudes', 'global', ['anular', 'aprobar']),
+      ...moduleAll('solicitudes', 'global', ['anular']),
       ...moduleAll('comercial', 'global', ['anular', 'aprobar']),
       ...viewOf('global', 'inicio', 'ordenes_trabajo'),
     ],

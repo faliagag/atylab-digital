@@ -21,7 +21,7 @@ Plataforma empresarial de ATYLAB: LIMS, gestión administrativa y comercial, met
 apps/
   api/               API NestJS (módulos por dominio)
   web/               Frontend administrativo (app.atylab.cl)
-  portal-clientes/   Portal de clientes (Fase 8)
+  portal-clientes/   Referencia: el portal de clientes vive en apps/web (/portal)
 packages/
   permissions/       Catálogo de módulos, acciones, alcances, roles base y menú
   validation/        RUT chileno, política de contraseñas, formatos CL, esquemas Zod

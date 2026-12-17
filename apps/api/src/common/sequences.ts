@@ -22,7 +22,8 @@ export type FolioKey =
   | 'QJ'
   | 'RG'
   | 'AUD'
-  | 'RD';
+  | 'RD'
+  | 'SOL';
 /** Muestras y ensayos usan 5 dígitos (mayor volumen anual). */
 const WIDTH: Partial<Record<FolioKey, number>> = { M: 5, E: 5, INF: 5 };
 

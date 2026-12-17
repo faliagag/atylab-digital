@@ -85,7 +85,10 @@ test.describe('Fase 7 — calidad ISO/IEC 17025', () => {
       .fill('Registros técnicos sin la identificación de quien revisó.');
     await a.getByRole('button', { name: 'Registrar', exact: true }).click();
     await expect(a.getByText('Hallazgo registrado y no conformidad abierta')).toBeVisible();
-    await a.getByRole('link', { name: /^ATY-NC-/ }).last().click();
+    await a
+      .getByRole('link', { name: /^ATY-NC-/ })
+      .last()
+      .click();
     await expect(a.getByText(/Hallazgo \d+ de ATY-AUD-/)).toBeVisible();
     if (shots) await a.screenshot({ path: `${shots}/62-no-conformidad.png`, fullPage: true });
   });
