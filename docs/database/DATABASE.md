@@ -98,6 +98,12 @@ reports *─* test_results (aprobados) ─1 document_versions ─* signature_eve
 - CHECK: escala de riesgo 1 a 5; quien verifica una acción ≠ responsable; quien cierra una NC ≠ quien la registró; quien cierra una queja ≠ quien la trató; auditor líder ≠ responsable del área; quien aprueba la revisión ≠ quien la redactó; número de hallazgo > 0.
 - Triggers: los registros en estado final (NC cerrada o anulada, acción eficaz, no eficaz o anulada, queja cerrada, auditoría cerrada o anulada, revisión aprobada) no se modifican; los hallazgos sólo se insertan con la auditoría en ejecución y luego son inalterables (salvo vincular su NC una vez); los informes afectados de una NC cerrada no cambian.
 
+## Fase 8 implementada
+
+- Tabla `service_requests` (solicitudes de servicio del portal): cliente, obra opcional, detalle, muestras estimadas (1 a 100.000, CHECK), fecha deseada, revisión y cotización vinculada.
+- Triggers: no se elimina; cliente, autor, folio, título y detalle no cambian; en estado ACEPTADA, RECHAZADA o ANULADA no se modifica; la cotización vinculada debe ser del mismo cliente.
+- El usuario cliente demo pertenece a la organización del cliente ficticio (semilla demo).
+
 ## Migraciones y semillas
 
 - Crear migración (desarrollo): `pnpm db:migrate` (usa `DATABASE_MIGRATION_URL`).

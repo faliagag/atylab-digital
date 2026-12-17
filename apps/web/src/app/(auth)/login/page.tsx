@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
@@ -29,13 +29,8 @@ type LoginResponse = { mfaRequired: true; mfaToken: string } | { mfaRequired: fa
 
 function LoginForm() {
   const router = useRouter();
-  const params = useSearchParams();
   const qc = useQueryClient();
-  const [error, setError] = React.useState<string | null>(
-    params.get('portal')
-      ? 'Las cuentas de clientes deben ingresar por el portal de clientes.'
-      : null,
-  );
+  const [error, setError] = React.useState<string | null>(null);
   const [mfaToken, setMfaToken] = React.useState<string | null>(null);
 
   const loginForm = useForm<z.infer<typeof loginSchema>>({ resolver: zodResolver(loginSchema) });
@@ -43,7 +38,9 @@ function LoginForm() {
 
   function done(user: Me) {
     qc.setQueryData(['me'], user);
-    router.replace(user.mustChangePassword ? '/cambiar-clave' : '/inicio');
+    router.replace(
+      user.mustChangePassword ? '/cambiar-clave' : user.type === 'CLIENTE' ? '/portal' : '/inicio',
+    );
   }
 
   async function onLogin(values: z.infer<typeof loginSchema>) {

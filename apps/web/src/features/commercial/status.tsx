@@ -62,6 +62,9 @@ const MAP: Record<string, [string, Tone]> = {
   NO_EFICAZ: ['No eficaz', 'danger'],
   ABIERTO: ['Abierto', 'warning'],
   CERRADO: ['Cerrado', 'primary'],
+  // Portal
+  ACEPTADA: ['Aceptada', 'success'],
+  TERMINADO: ['Terminado', 'success'],
 };
 
 export const STATUS_LABEL = (s: string) => MAP[s]?.[0] ?? s;

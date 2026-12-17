@@ -44,7 +44,7 @@ function Gate({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     if (error?.status === 401) router.replace('/login');
     else if (data?.mustChangePassword) router.replace('/cambiar-clave');
-    else if (data?.type === 'CLIENTE') router.replace('/login?portal=1');
+    else if (data?.type === 'CLIENTE') router.replace('/portal');
   }, [data, error, router]);
   if (isLoading || !data || data.mustChangePassword || data.type === 'CLIENTE')
     return (

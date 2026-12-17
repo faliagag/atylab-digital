@@ -1,9 +1,7 @@
-# Portal de clientes (clientes.atylab.cl)
+# Portal de clientes
 
-Aplicación independiente conectada a la API central. Se construye en la **Fase 8**.
+**Implementado en la Fase 8 dentro de `apps/web`** (rutas `/portal/*`, decisión 012 en `docs/architecture/ARCHITECTURE.md`). Esta carpeta se mantiene sólo como referencia; no contiene código.
 
-Ya preparado en la Fase 1:
-
-- Tipo de usuario `CLIENTE`, rol base externo **Cliente** con alcance `propio`.
-- La API rechaza por defecto a usuarios `CLIENTE` en todos los endpoints internos; sólo los endpoints marcados con `@AllowClientUsers()` los admiten (prueba de integración incluida).
-- Cada usuario cliente pertenece a una `Organization` de tipo `CLIENTE`, base del aislamiento por organización.
+- Usuarios de tipo `CLIENTE` con el rol externo **Cliente**, cada uno en la organización de un cliente registrado.
+- La API rechaza a los usuarios `CLIENTE` en todos los endpoints internos; sólo admite `/api/v1/portal/*` (y autenticación), y cada consulta se filtra por el cliente de su organización.
+- Ver `docs/user-manual/USER_MANUAL.md` (sección Portal de clientes) para el uso y el alta de usuarios.

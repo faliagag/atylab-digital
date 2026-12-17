@@ -28,6 +28,7 @@ import { EquipmentModule } from './modules/equipment/equipment.module';
 import { PersonnelModule } from './modules/personnel/personnel.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { QualityModule } from './modules/quality/quality.module';
+import { PortalModule } from './modules/portal/portal.module';
 import { SignaturesModule } from './modules/signatures/signatures.module';
 import { DocumentsModule } from './modules/documents/documents.module';
 import { StorageModule } from './common/storage/storage.service';
@@ -62,6 +63,7 @@ import { StorageModule } from './common/storage/storage.service';
     DocumentsModule,
     SignaturesModule,
     QualityModule,
+    PortalModule,
   ],
   providers: [
     // Orden de evaluación: límite de tasa → CSRF → autenticación → autorización RBAC.

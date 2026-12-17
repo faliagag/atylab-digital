@@ -101,8 +101,9 @@ async function main() {
     const added = await seedMetrology(existing.id as string);
     const docs = await seedReportsAndDocuments(admin);
     const quality = await seedQuality();
+    const portal = await seedPortal(admin);
     console.log(
-      added || docs || quality
+      added || docs || quality || portal
         ? 'Contenido de demostración de fases nuevas cargado.'
         : 'El contenido de demostración ya existe. Nada que hacer.',
     );
@@ -336,6 +337,7 @@ async function main() {
   }
   await seedReportsAndDocuments(admin);
   await seedQuality();
+  await seedPortal(admin);
   console.log('Contenido de demostración cargado.');
 }
 
@@ -529,6 +531,37 @@ async function seedQuality(): Promise<boolean> {
       responsibleId: jefe,
       dueDate: iso(20),
     });
+  return true;
+}
+
+/**
+ * Portal de clientes (Fase 8): una cotización enviada al cliente demo y una solicitud de
+ * servicio ingresada por su usuario. Devuelve false si ya existían.
+ */
+async function seedPortal(admin: Session): Promise<boolean> {
+  const cli = await as('cliente@demo.atylab.local');
+  const mine = await cli.call('GET', '/portal/requests');
+  if ((mine.data ?? []).length) return false;
+  const found = await admin.call('GET', `/clients?q=${encodeURIComponent('Cordillera (demo)')}`);
+  const client = (found.data ?? [])[0];
+  if (!client) return false;
+  const svc = await admin.call('GET', '/service-catalog?pageSize=5');
+  const serviceId = (svc.data ?? [])[0]?.id;
+  if (serviceId) {
+    const q = await admin.call('POST', '/quotations', {
+      clientId: client.id,
+      validUntil: iso(30),
+      items: [{ serviceId, quantity: '6' }],
+      notes: 'Cotización de demostración para el portal de clientes.',
+    });
+    await admin.call('POST', `/quotations/${q.id}/send`, { version: q.version });
+  }
+  await cli.call('POST', '/portal/requests', {
+    title: 'Ensayos de compresión losa piso 6 (demo)',
+    description: 'Solicitud de ejemplo: control de hormigón de la losa del piso 6.',
+    sampleEstimate: 6,
+    desiredDate: iso(10),
+  });
   return true;
 }
 

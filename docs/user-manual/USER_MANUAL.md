@@ -103,6 +103,13 @@ Indicadores calculados con datos reales, según sus permisos.
 - Puede **comparar su copia**: la huella se calcula en su navegador, sin enviar el archivo.
 - En **Configuración → Organización e informes** se decide si el portal muestra el cliente y si permite descargar el PDF (ambos desactivados por defecto).
 
+## Portal de clientes
+
+- **Alta**: en _Usuarios y permisos_ cree un usuario de tipo cliente, elija la organización del cliente y el rol _Cliente_. Recibirá una contraseña temporal que debe cambiar al ingresar.
+- El cliente ingresa por la misma página de inicio de sesión y llega a su portal: _Inicio_, _Cotizaciones_ (aceptar o rechazar), _Órdenes de trabajo_ (servicios, muestras y avance de ensayos, sin resultados), _Informes_ (descarga del PDF oficial vigente y código de verificación), _Solicitudes_ y _Quejas_.
+- **Solicitudes** (intranet, menú Comercial): bandeja de lo que piden los clientes. _Tomar para revisión_, luego _Aceptar_ (puede vincular la cotización que creó en Comercial y escribir una respuesta) o _Rechazar_ con motivo. El cliente ve el estado y la respuesta.
+- Las quejas que ingresa el cliente llegan a _Calidad → Quejas_.
+
 ## Calidad ISO/IEC 17025
 
 - **Calidad ISO 17025** muestra los indicadores (no conformidades, acciones, quejas, riesgos), las acciones que vencen en 15 días y las próximas auditorías. Pestañas **Quejas** y **Revisión por la dirección**.

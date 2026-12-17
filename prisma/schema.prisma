@@ -186,6 +186,8 @@ model User {
   findingsCreated   AuditFinding[]     @relation("FindingCreatedBy")
   reviewsApproved   ManagementReview[] @relation("ReviewApprovedBy")
   reviewsCreated    ManagementReview[] @relation("ReviewCreatedBy")
+  requestsCreated   ServiceRequest[]   @relation("RequestCreatedBy")
+  requestsReviewed  ServiceRequest[]   @relation("RequestReviewedBy")
 
   @@index([organizationId])
   @@index([status])
@@ -442,6 +444,7 @@ model Client {
 
   samples    Sample[]
   complaints Complaint[]
+  requests   ServiceRequest[]
 
   @@index([legalName])
   @@index([status])
@@ -525,7 +528,8 @@ model Project {
   quotations  Quotation[]
   workOrders  WorkOrder[]
 
-  samples Sample[]
+  samples  Sample[]
+  requests ServiceRequest[]
 
   @@index([clientId])
   @@index([status])
@@ -608,6 +612,7 @@ model Quotation {
   createdBy User?              @relation("QuotationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   versions  QuotationVersion[]
   workOrder WorkOrder?
+  requests  ServiceRequest[]
 
   @@index([clientId])
   @@index([status])
@@ -1840,4 +1845,51 @@ model ManagementReview {
   createdBy  User? @relation("ReviewCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 
   @@map("management_reviews")
+}
+
+// ───────────── Fase 8: portal de clientes ─────────────
+
+enum ServiceRequestStatus {
+  RECIBIDA
+  EN_REVISION
+  ACEPTADA
+  RECHAZADA
+  ANULADA
+
+  @@map("service_request_status")
+}
+
+/// Solicitud de servicio que un cliente ingresa desde el portal. El laboratorio la revisa y la
+/// acepta (opcionalmente vinculando la cotización que emite) o la rechaza con motivo.
+model ServiceRequest {
+  id             String               @id @default(uuid()) @db.Uuid
+  code           String               @unique @db.VarChar(30)
+  clientId       String               @map("client_id") @db.Uuid
+  projectId      String?              @map("project_id") @db.Uuid
+  title          String               @db.VarChar(200)
+  description    String               @db.VarChar(4000)
+  sampleEstimate Int?                 @map("sample_estimate")
+  desiredDate    DateTime?            @map("desired_date") @db.Date
+  siteAddress    String?              @map("site_address") @db.VarChar(200)
+  contactPhone   String?              @map("contact_phone") @db.VarChar(30)
+  status         ServiceRequestStatus @default(RECIBIDA)
+  reviewedById   String?              @map("reviewed_by_id") @db.Uuid
+  reviewedAt     DateTime?            @map("reviewed_at") @db.Timestamptz(6)
+  responseNote   String?              @map("response_note") @db.VarChar(2000)
+  quotationId    String?              @map("quotation_id") @db.Uuid
+  cancelReason   String?              @map("cancel_reason") @db.VarChar(1000)
+  version        Int                  @default(1)
+  createdById    String               @map("created_by_id") @db.Uuid
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  client     Client     @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  project    Project?   @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  quotation  Quotation? @relation(fields: [quotationId], references: [id], onDelete: Restrict)
+  reviewedBy User?      @relation("RequestReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  createdBy  User       @relation("RequestCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([clientId, status])
+  @@index([status])
+  @@map("service_requests")
 }

@@ -23,11 +23,31 @@ async function main() {
     await runSeed(prisma);
     const lab = await prisma.organization.findFirstOrThrow({ where: { kind: 'LABORATORIO' } });
     const branch = await prisma.branch.findFirstOrThrow({ where: { organizationId: lab.id } });
-    let clientOrg = await prisma.organization.findFirst({
-      where: { kind: 'CLIENTE', legalName: 'Constructora Demostración SpA' },
-    });
-    clientOrg ??= await prisma.organization.create({
-      data: { kind: 'CLIENTE', legalName: 'Constructora Demostración SpA', tradeName: 'Demo' },
+    // Cliente ficticio del portal (Fase 8): el usuario demo "cliente" pertenece a su organización
+    // y ve sus cotizaciones, órdenes e informes de demostración.
+    const DEMO_RUT = '76543210-3';
+    let demoClient = await prisma.client.findUnique({ where: { rut: DEMO_RUT } });
+    if (!demoClient) {
+      const org = await prisma.organization.create({
+        data: { kind: 'CLIENTE', rut: DEMO_RUT, legalName: 'Constructora Cordillera (demo) SpA' },
+      });
+      demoClient = await prisma.client.create({
+        data: {
+          organizationId: org.id,
+          rut: DEMO_RUT,
+          legalName: 'Constructora Cordillera (demo) SpA',
+          commune: 'Las Condes',
+          city: 'Santiago',
+          region: 'Metropolitana',
+          notes: 'Cliente ficticio de demostración.',
+        },
+      });
+    }
+    const clientOrg = { id: demoClient.organizationId };
+    // Instalaciones demo anteriores: el usuario cliente estaba en una organización sin ficha.
+    await prisma.user.updateMany({
+      where: { email: 'cliente@demo.atylab.local', organizationId: { not: clientOrg.id } },
+      data: { organizationId: clientOrg.id },
     });
     const hash = await argon2.hash(password, {
       type: argon2.argon2id,
