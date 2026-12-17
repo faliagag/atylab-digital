@@ -103,6 +103,12 @@ Indicadores calculados con datos reales, según sus permisos.
 - Puede **comparar su copia**: la huella se calcula en su navegador, sin enviar el archivo.
 - En **Configuración → Organización e informes** se decide si el portal muestra el cliente y si permite descargar el PDF (ambos desactivados por defecto).
 
+## Reportes e indicadores
+
+- Menú _Reportes_ (gerencia, jefatura de laboratorio y calidad). Elija el período arriba y la pestaña: _Operación_, _Comercial_, _Finanzas_ o _Calidad_.
+- Cada gráfico tiene _Ver tabla_ con los valores exactos. _Exportar CSV_ descarga la serie mensual de la pestaña abierta (se abre en Excel) y queda registrado en la bitácora.
+- El plazo de entrega se mide desde la recepción de la primera muestra hasta la emisión del informe original.
+
 ## Portal de clientes
 
 - **Alta**: en _Usuarios y permisos_ cree un usuario de tipo cliente, elija la organización del cliente y el rol _Cliente_. Recibirá una contraseña temporal que debe cambiar al ingresar.
